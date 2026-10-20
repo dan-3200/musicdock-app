@@ -5,6 +5,8 @@ import (
 	"log"
 
 	"music-app/internal/handlers"
+	"music-app/internal/music"
+	"music-app/internal/ytdlp"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -17,12 +19,18 @@ var resources embed.FS
 
 func main() {
 	var mainWindow *application.WebviewWindow
+	youtubeClient, err := ytdlp.NewDefaultClient()
+	if err != nil {
+		log.Fatalf("initializing yt-dlp: %v", err)
+	}
+	musicEngine := music.NewEngine(youtubeClient)
 
 	app := application.New(application.Options{
 		Name:        "MusicDock",
 		Description: "MusicDock desktop music player",
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(assets),
+			Handler:    application.AssetFileServerFS(assets),
+			Middleware: musicEngine.Middleware,
 		},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "com.daniel.musicdock",
@@ -54,13 +62,13 @@ func main() {
 			DisableFramelessWindowDecorations: true,
 		},
 		Mac: application.MacWindow{
-			TitleBar: application.MacTitleBarHidden,
-			Backdrop: application.MacBackdropTransparent,
+			TitleBar:   application.MacTitleBarHidden,
+			Backdrop:   application.MacBackdropTransparent,
 			Appearance: application.NSAppearanceNameDarkAqua,
 		},
 	})
 
-	handler := handlers.NewHandler(app, mainWindow, resources)
+	handler := handlers.NewHandler(app, mainWindow, resources, musicEngine)
 	app.RegisterService(application.NewService(handler))
 
 	if err := app.Run(); err != nil {

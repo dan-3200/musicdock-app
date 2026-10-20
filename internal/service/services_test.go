@@ -1,71 +1,36 @@
 package service
 
 import (
-	"os"
+	"context"
 	"strings"
 	"testing"
+
+	"music-app/internal/ytdlp"
 
 	"github.com/stretchr/testify/require"
 )
 
-func TestParseSearchVideosPage(t *testing.T) {
-	body := []byte(`<html><script>
-var ytInitialData = {
-  "contents": [
-    {"videoRenderer": {
-      "videoId": "abcDEF123_-",
-      "title": {"runs": [{"text": "Uma "}, {"text": "música &amp; vídeo"}]},
-      "thumbnail": {"thumbnails": [{"url": "https://img.example/small.jpg"}, {"url": "//img.example/large.jpg"}]}
-    }},
-    {"nested": {"videoRenderer": {
-      "videoId": "xyzABC987_-",
-      "title": {"simpleText": "Segundo resultado"}
-    }}},
-    {"videoRenderer": {
-      "videoId": "abcDEF123_-",
-      "title": {"simpleText": "Duplicado"}
-    }},
-    {"videoRenderer": {
-      "videoId": "inválido",
-      "title": {"simpleText": "Ignorar"}
-    }}
-  ]
-};
-</script></html>`)
+type runnerFunc func(context.Context, ...string) ([]byte, error)
 
-	results, err := parseSearchVideosPage(body)
-
-	require.NoError(t, err)
-	require.Equal(t, []VideoResult{
-		{
-			ID:        "abcDEF123_-",
-			Title:     "Uma música & vídeo",
-			Thumbnail: "https://img.example/large.jpg",
-			Url:       "https://www.youtube.com/watch?v=abcDEF123_-",
-		},
-		{
-			ID:        "xyzABC987_-",
-			Title:     "Segundo resultado",
-			Thumbnail: "https://i.ytimg.com/vi/xyzABC987_-/hqdefault.jpg",
-			Url:       "https://www.youtube.com/watch?v=xyzABC987_-",
-		},
-	}, results)
+func (function runnerFunc) Run(ctx context.Context, args ...string) ([]byte, error) {
+	return function(ctx, args...)
 }
 
-func TestParseSearchVideosPageHandlesBracesInsideStrings(t *testing.T) {
-	body := []byte(`<script>window["ytInitialData"] = {"contents":[{"videoRenderer":{"videoId":"abcDEF123_-","title":{"simpleText":"Faixa } especial"}}}]};</script>`)
+func TestSearchVideosMapsYTDLPResults(t *testing.T) {
+	client := ytdlp.NewClient(runnerFunc(func(_ context.Context, args ...string) ([]byte, error) {
+		require.Contains(t, args, "ytsearch20:Limp Bizkit Break Stuff")
+		return []byte(`{"entries":[{"id":"abcDEF123_-","title":"Break Stuff","thumbnail":"https://img.example/cover.jpg"}]}`), nil
+	}))
 
-	results, err := parseSearchVideosPage(body)
+	results, err := SearchVideos(client, "  Limp  Bizkit Break Stuff ")
 
 	require.NoError(t, err)
-	require.Len(t, results, 1)
-	require.Equal(t, "Faixa } especial", results[0].Title)
-}
-
-func TestParseSearchVideosPageRejectsMissingInitialData(t *testing.T) {
-	_, err := parseSearchVideosPage([]byte(`<html>sem dados</html>`))
-
-	require.ErrorContains(t, err, "ytInitialData")
+	require.Equal(t, []VideoResult{{
+		ID:        "abcDEF123_-",
+		Title:     "Break Stuff",
+		Thumbnail: "https://img.example/cover.jpg",
+		Url:       "https://www.youtube.com/watch?v=abcDEF123_-",
+	}}, results)
 }
 
 func TestParseSearchSuggestionsNormalizesDeduplicatesAndLimits(t *testing.T) {
@@ -89,9 +54,8 @@ func TestParseSearchSuggestionsNormalizesDeduplicatesAndLimits(t *testing.T) {
 	}, suggestions)
 }
 
-func TestParseSearchSuggestionsDoesNotPanicOnUnexpectedPayload(t *testing.T) {
+func TestParseSearchSuggestionsRejectsUnexpectedPayload(t *testing.T) {
 	_, err := parseSearchSuggestions([]byte(`["funk", {"unexpected": true}]`), "funk")
-
 	require.ErrorContains(t, err, "suggestion list")
 }
 
@@ -106,18 +70,4 @@ func TestReadLimitedBody(t *testing.T) {
 
 	_, err = readLimitedBody(strings.NewReader("12345"), 4)
 	require.ErrorContains(t, err, "exceeded")
-}
-
-func TestSearchServicesLive(t *testing.T) {
-	if os.Getenv("MUSICDOCK_LIVE_TESTS") == "" {
-		t.Skip("set MUSICDOCK_LIVE_TESTS=1 to run integration tests")
-	}
-
-	videos, err := SearchVideos("música brasileira")
-	require.NoError(t, err)
-	require.NotEmpty(t, videos)
-
-	suggestions, err := GetSearchSuggestions("música brasileira")
-	require.NoError(t, err)
-	require.NotEmpty(t, suggestions)
 }

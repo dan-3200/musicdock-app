@@ -35,6 +35,11 @@ tasks:
     internal: true
     deps:
       - task: common:go:mod:tidy
+      - task: common:setup:ytdlp
+        vars:
+          TARGET_OS: windows
+          TARGET_ARCH: '{{.ARCH | default ARCH}}'
+          OUTPUT: bin/yt-dlp.exe
       - task: common:build:frontend
         vars:
           BUILD_FLAGS:

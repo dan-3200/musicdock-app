@@ -73,7 +73,10 @@ export function MusicGadgetView() {
     isDownloading, isPlaying, isPaused, error, play, pause, seek, download, autoplay, shuffle,
     loop, toggleAutoplay, toggleShuffle, cycleLoop,
   } = usePlayer();
-  const { results, search } = useSearch();
+  const {
+    results, isLoading: searchLoading, error: searchError, hasSearched,
+    search, retry: retrySearch,
+  } = useSearch();
   const { history, record: recordHistory, clear: clearHistory } = usePlaybackHistory();
   const {
     likedSongs, playlists, isLiked, toggleLike, clearLikedSongs, createPlaylist,
@@ -137,7 +140,7 @@ export function MusicGadgetView() {
     setDiscoverSection("search");
     setShowSuggestions(false);
     inputRef.current?.blur();
-    search(clean);
+    void search(clean);
   };
   const submitNewPlaylist = (event: FormEvent) => {
     event.preventDefault();
@@ -271,7 +274,18 @@ export function MusicGadgetView() {
                   <div className="suggestions">{suggestions.slice(0, 4).map((suggestion) => <button type="button" key={suggestion} onMouseDown={(event) => event.preventDefault()} onClick={() => submitSearch(suggestion)}>{suggestion}</button>)}</div>
                 )}
                 <div className="result-list">
-                  {results.length === 0 ? <p className="empty-copy">Busque algo para ver resultados.</p> : results.map((song) => {
+                  {searchLoading ? (
+                    <div className="empty-state"><Loader2 className="animate-spin" /><strong>Buscando músicas</strong></div>
+                  ) : searchError ? (
+                    <div className="empty-state empty-state--error" role="alert">
+                      <Search /><strong>Busca indisponível</strong><p>{searchError}</p>
+                      <button type="button" className="text-action" onClick={retrySearch}>Tentar novamente</button>
+                    </div>
+                  ) : hasSearched && results.length === 0 ? (
+                    <div className="empty-state"><Search /><strong>Nenhum resultado</strong><p>Tente usar outro artista ou nome de música.</p></div>
+                  ) : !hasSearched ? (
+                    <p className="empty-copy">Busque algo para ver resultados.</p>
+                  ) : results.map((song) => {
                     const queued = queueIds.has(song.id);
                     return <motion.article layout className="song-row" key={song.id} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }}>
                       <SongArtwork song={song} playing={activeItem?.id === song.id && isPlaying} size="small" />

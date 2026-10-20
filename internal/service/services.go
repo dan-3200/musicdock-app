@@ -2,50 +2,20 @@ package service
 
 import (
 	"context"
-	"io"
 	"music-app/internal/music"
-	"os"
-	"runtime/debug"
 	"time"
 
 	"github.com/hugolgst/rich-go/client"
 )
 
-func GetAudioUrl(url string) (string, error) {
-	// Apenas resolve a URL, sem gerenciar bytes
-	directUrl, err := music.YoutubeByUrl(url)
-	if err != nil {
-		return "", err
-	}
-	return directUrl, nil
+func GetAudioUrl(engine *music.Engine, url string) (string, error) {
+	return engine.Prepare(url)
 }
 
-func DownloadSong(url string, pathName string) error {
+func DownloadSong(engine *music.Engine, url string, pathName string) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-
-	stream, err := music.YoutubeByStream(ctx, url)
-	if err != nil {
-		return err
-	}
-	defer stream.Close()
-
-	file, err := os.Create(pathName)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-
-	// 3. O io.Copy é perfeito aqui porque ele transfere os bytes
-	// conforme eles chegam, sem carregar tudo na RAM (essencial para arquivos grandes)
-	buf := make([]byte, 32*1024)
-	_, err = io.CopyBuffer(file, stream, buf)
-	if err != nil {
-		return err
-	}
-
-	debug.FreeOSMemory()
-	return nil
+	return engine.Download(ctx, url, pathName)
 }
 
 func SetDiscordPresence(details string, state string) error {

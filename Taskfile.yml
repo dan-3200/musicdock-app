@@ -12,6 +12,7 @@ vars:
 
 includes:
   common: ./build/Taskfile.yml
+  linux: ./build/linux/Taskfile.yml
   windows: ./build/windows/Taskfile.yml
   darwin: ./build/darwin/Taskfile.yml
 
@@ -33,8 +34,19 @@ tasks:
 
   dev:
     summary: Runs the application in development mode
+    deps:
+      - task: common:setup:ytdlp
+        vars:
+          OUTPUT: 'bin/yt-dlp{{if eq OS "windows"}}.exe{{end}}'
     cmds:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
+
+  setup:ytdlp:
+    summary: Downloads the pinned yt-dlp sidecar for the host
+    cmds:
+      - task: common:setup:ytdlp
+        vars:
+          OUTPUT: 'bin/yt-dlp{{if eq OS "windows"}}.exe{{end}}'
 
   install:msix:tools:
     summary: Installs tools required for Windows MSIX packaging

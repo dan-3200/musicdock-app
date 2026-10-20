@@ -1,0 +1,38 @@
+name: "musicdock"
+arch: ${GOARCH}
+platform: "linux"
+version: "1.0.0"
+section: "sound"
+priority: "optional"
+maintainer: "Daniel"
+description: "MusicDock desktop music player"
+vendor: "Daniel"
+license: "Proprietary"
+release: "1"
+
+contents:
+  - src: "./bin/MusicDock"
+    dst: "/usr/local/bin/MusicDock"
+  - src: "./bin/yt-dlp"
+    dst: "/usr/local/bin/yt-dlp"
+    file_info:
+      mode: 0755
+  - src: "./build/appicon.png"
+    dst: "/usr/share/icons/hicolor/128x128/apps/MusicDock.png"
+  - src: "./build/linux/MusicDock.desktop"
+    dst: "/usr/share/applications/MusicDock.desktop"
+
+# GTK4 / WebKitGTK 6.0 are used by native Wails v3 Linux builds.
+depends:
+  - libgtk-4-1
+  - libwebkitgtk-6.0-4
+
+overrides:
+  rpm:
+    depends:
+      - gtk4
+      - webkitgtk6.0
+  archlinux:
+    depends:
+      - gtk4
+      - webkitgtk-6.0

@@ -68,13 +68,40 @@ export type LoopMode = 'off' | 'all' | 'one';
 
 export function useSearch() {
 	const [results, setResults] = useState<VideoResult[]>([]);
+	const [isLoading, setIsLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [hasSearched, setHasSearched] = useState(false);
+	const lastQuery = useRef('');
+	const requestVersion = useRef(0);
 
 	const search = useCallback(async (query: string) => {
-		const data = await NativeCommands.SearchVideos(query);
-		setResults(data);
+		const cleanQuery = query.trim();
+		if (!cleanQuery) return;
+
+		lastQuery.current = cleanQuery;
+		const currentRequest = ++requestVersion.current;
+		setHasSearched(true);
+		setResults([]);
+		setError(null);
+		setIsLoading(true);
+
+		try {
+			const data = await NativeCommands.SearchVideos(cleanQuery);
+			if (currentRequest !== requestVersion.current) return;
+			setResults(data ?? []);
+		} catch {
+			if (currentRequest !== requestVersion.current) return;
+			setError('Não foi possível buscar músicas agora.');
+		} finally {
+			if (currentRequest === requestVersion.current) setIsLoading(false);
+		}
 	}, []);
 
-	return { results, search };
+	const retry = useCallback(() => {
+		if (lastQuery.current) void search(lastQuery.current);
+	}, [search]);
+
+	return { results, isLoading, error, hasSearched, search, retry };
 }
 
 // ─── useSearchSuggestions ─────────────────────────────────────────────────────
@@ -83,14 +110,25 @@ export function useSearchSuggestions(input: string) {
 	const [suggestions, setSuggestions] = useState<string[]>([]);
 
 	useEffect(() => {
+		let disposed = false;
 		if (input.trim().length <= 1) {
 			setSuggestions([]);
-			return;
+			return () => {
+				disposed = true;
+			};
 		}
 		const timer = setTimeout(async () => {
-			setSuggestions(await NativeCommands.GetSearchSuggestions(input));
+			try {
+				const nextSuggestions = await NativeCommands.GetSearchSuggestions(input);
+				if (!disposed) setSuggestions(nextSuggestions ?? []);
+			} catch {
+				if (!disposed) setSuggestions([]);
+			}
 		}, 300);
-		return () => clearTimeout(timer);
+		return () => {
+			disposed = true;
+			clearTimeout(timer);
+		};
 	}, [input]);
 
 	return suggestions;
@@ -220,9 +258,16 @@ export function usePlayer() {
 		if (prev >= 0) setCurrentIndex(prev);
 	}, [pickPrevIndex]);
 
-	const play = useCallback(() => {
-		setIsPaused(false);
-		songRef.current?.play();
+	const play = useCallback(async () => {
+		if (!songRef.current) return;
+		setError(null);
+		try {
+			await songRef.current.play();
+			setIsPaused(false);
+		} catch {
+			setIsPaused(true);
+			setError('Não foi possível reproduzir este formato de áudio.');
+		}
 	}, []);
 	const pause = useCallback(() => {
 		setIsPaused(true);
@@ -261,14 +306,25 @@ export function usePlayer() {
 			setDuration(0);
 
 			try {
-				const directUrl = await NativeCommands.GetAudioUrl(activeItem.url);
+				const mediaUrl = await NativeCommands.GetAudioUrl(activeItem.url);
 				if (cancelled) return;
-				const controller = new SongController(directUrl);
+				const controller = new SongController(mediaUrl, {
+					onError: () => {
+						if (!cancelled) setError('O stream de áudio foi interrompido. Tente novamente.');
+					},
+					onWaiting: () => {
+						if (!cancelled) setIsLoading(true);
+					},
+					onCanPlay: () => {
+						if (!cancelled) setIsLoading(false);
+					},
+				});
 				controller.setVolume(volume);
 				songRef.current = controller;
 
 				if (autoplay) {
-					controller.play();
+					await controller.play();
+					if (cancelled) return;
 					setIsPaused(false);
 				}
 

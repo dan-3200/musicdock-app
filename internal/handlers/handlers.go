@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 
+	"music-app/internal/music"
 	"music-app/internal/service"
 
 	"github.com/hugolgst/rich-go/client"
@@ -14,10 +15,11 @@ type Handler struct {
 	app    *application.App
 	window *application.WebviewWindow
 	tray   *trayManager
+	engine *music.Engine
 }
 
-func NewHandler(app *application.App, window *application.WebviewWindow, resources embed.FS) *Handler {
-	handler := &Handler{app: app, window: window}
+func NewHandler(app *application.App, window *application.WebviewWindow, resources embed.FS, engine *music.Engine) *Handler {
+	handler := &Handler{app: app, window: window, engine: engine}
 	handler.tray = newTrayManager(app, window, resources, loadTrayPreference())
 	handler.tray.StartIfEnabled()
 	return handler
@@ -35,19 +37,19 @@ func (handler *Handler) ServiceShutdown() error {
 func (handler *Handler) SaveSongDialog(songName string) (string, error) {
 	dialog := handler.app.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
 		Title:                "Salvar Música",
-		Filename:             songName + ".webm",
+		Filename:             songName + ".m4a",
 		CanCreateDirectories: true,
 		Window:               handler.window,
 	})
-	return dialog.AddFilter("Audio Files (*.webm)", "*.webm").PromptForSingleSelection()
+	return dialog.AddFilter("Audio Files (*.m4a)", "*.m4a").PromptForSingleSelection()
 }
 
 func (handler *Handler) DownloadSong(url string, pathName string) error {
-	return service.DownloadSong(url, pathName)
+	return service.DownloadSong(handler.engine, url, pathName)
 }
 
 func (handler *Handler) GetAudioUrl(url string) (string, error) {
-	return service.GetAudioUrl(url)
+	return service.GetAudioUrl(handler.engine, url)
 }
 
 func (handler *Handler) GetSearchSuggestions(query string) ([]string, error) {
@@ -55,7 +57,7 @@ func (handler *Handler) GetSearchSuggestions(query string) ([]string, error) {
 }
 
 func (handler *Handler) SearchVideos(query string) ([]service.VideoResult, error) {
-	return service.SearchVideos(query)
+	return service.SearchVideos(handler.engine.Client(), query)
 }
 
 func (handler *Handler) GetTrayIconEnabled() bool {
