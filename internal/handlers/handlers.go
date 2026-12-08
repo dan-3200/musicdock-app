@@ -12,14 +12,15 @@ import (
 )
 
 type Handler struct {
-	app    *application.App
-	window *application.WebviewWindow
-	tray   *trayManager
-	engine *music.Engine
+	app         *application.App
+	window      *application.WebviewWindow
+	tray        *trayManager
+	engine      *music.Engine
+	mediaOrigin string
 }
 
-func NewHandler(app *application.App, window *application.WebviewWindow, resources embed.FS, engine *music.Engine) *Handler {
-	handler := &Handler{app: app, window: window, engine: engine}
+func NewHandler(app *application.App, window *application.WebviewWindow, resources embed.FS, engine *music.Engine, mediaOrigin string) *Handler {
+	handler := &Handler{app: app, window: window, engine: engine, mediaOrigin: mediaOrigin}
 	handler.tray = newTrayManager(app, window, resources, loadTrayPreference())
 	handler.tray.StartIfEnabled()
 	return handler
@@ -49,7 +50,11 @@ func (handler *Handler) DownloadSong(url string, pathName string) error {
 }
 
 func (handler *Handler) GetAudioUrl(url string) (string, error) {
-	return service.GetAudioUrl(handler.engine, url)
+	path, err := service.GetAudioUrl(handler.engine, url)
+	if err != nil {
+		return "", err
+	}
+	return handler.mediaOrigin + path, nil
 }
 
 func (handler *Handler) GetSearchSuggestions(query string) ([]string, error) {

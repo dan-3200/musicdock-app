@@ -2,7 +2,12 @@ package main
 
 import (
 	"embed"
+	"errors"
 	"log"
+	"net"
+	"net/http"
+	"runtime"
+	"time"
 
 	"music-app/internal/handlers"
 	"music-app/internal/music"
@@ -24,6 +29,27 @@ func main() {
 		log.Fatalf("initializing yt-dlp: %v", err)
 	}
 	musicEngine := music.NewEngine(youtubeClient)
+
+	var mediaOrigin string
+	if runtime.GOOS == "linux" {
+		// WebKitGTK fails to play ranged media over the Wails URI scheme.
+		listener, err := net.Listen("tcp4", "127.0.0.1:0")
+		if err != nil {
+			log.Fatalf("starting local audio server: %v", err)
+		}
+		mediaOrigin = "http://" + listener.Addr().String()
+		mediaServer := &http.Server{
+			Handler:           musicEngine,
+			ReadHeaderTimeout: 5 * time.Second,
+			IdleTimeout:       30 * time.Second,
+		}
+		defer mediaServer.Close()
+		go func() {
+			if err := mediaServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Printf("local audio server: %v", err)
+			}
+		}()
+	}
 
 	app := application.New(application.Options{
 		Name:        "MusicDock",
@@ -68,7 +94,7 @@ func main() {
 		},
 	})
 
-	handler := handlers.NewHandler(app, mainWindow, resources, musicEngine)
+	handler := handlers.NewHandler(app, mainWindow, resources, musicEngine, mediaOrigin)
 	app.RegisterService(application.NewService(handler))
 
 	if err := app.Run(); err != nil {

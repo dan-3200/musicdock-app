@@ -174,7 +174,7 @@ export function usePlayer() {
 	const hasPrev =
 		queue.length > 0 && (loop === 'all' || shuffle || currentIndex > 0);
 	const isPlaying =
-		!isLoading && !!activeItem && currentTime > 0 && currentTime < duration;
+		!isLoading && !isPaused && !!activeItem;
 
 	// ─── Helpers for next index ───────────────────────────────────────────────
 	const pickNextIndex = useCallback((opts: { fromAutoEnd: boolean }) => {
@@ -259,12 +259,15 @@ export function usePlayer() {
 	}, [pickPrevIndex]);
 
 	const play = useCallback(async () => {
-		if (!songRef.current) return;
+		const controller = songRef.current;
+		if (!controller) return;
 		setError(null);
 		try {
-			await songRef.current.play();
-			setIsPaused(false);
+			await controller.play();
+			if (songRef.current === controller) setIsPaused(false);
 		} catch {
+			if (songRef.current !== controller) return;
+			setIsLoading(false);
 			setIsPaused(true);
 			setError('Não foi possível reproduzir este formato de áudio.');
 		}
@@ -292,25 +295,30 @@ export function usePlayer() {
 		}
 	}, [activeItem]);
 
+	const activeURL = activeItem?.url;
+	const volumeRef = useRef(volume);
+
 	useEffect(() => {
-		if (!activeItem) return;
+		setIsPaused(true);
+		setIsLoading(!!activeURL);
+		setError(null);
+		setCurrentTime(0);
+		setDuration(0);
+		if (!activeURL) return;
+
 		let cancelled = false;
-		let interval: ReturnType<typeof setInterval>;
+		let interval: ReturnType<typeof setInterval> | undefined;
 
 		const load = async () => {
-			songRef.current?.pause();
-			songRef.current = null;
-			setIsLoading(true);
-			setError(null);
-			setCurrentTime(0);
-			setDuration(0);
-
 			try {
-				const mediaUrl = await NativeCommands.GetAudioUrl(activeItem.url);
+				const mediaUrl = await NativeCommands.GetAudioUrl(activeURL);
 				if (cancelled) return;
 				const controller = new SongController(mediaUrl, {
 					onError: () => {
-						if (!cancelled) setError('O stream de áudio foi interrompido. Tente novamente.');
+						if (cancelled) return;
+						setIsLoading(false);
+						setIsPaused(true);
+						setError('O stream de áudio foi interrompido. Tente novamente.');
 					},
 					onWaiting: () => {
 						if (!cancelled) setIsLoading(true);
@@ -318,61 +326,51 @@ export function usePlayer() {
 					onCanPlay: () => {
 						if (!cancelled) setIsLoading(false);
 					},
+					onEnded: () => {
+						if (cancelled) return;
+						setIsPaused(true);
+						setIsLoading(false);
+
+						const { autoplay, loop, currentIndex } = liveRef.current;
+						const next = autoplay ? pickNextIndex({ fromAutoEnd: true }) : -1;
+						if (loop === 'one' || next === currentIndex) {
+							controller.seek(0);
+							void play();
+						} else if (next >= 0) {
+							playAt(next);
+						}
+					},
 				});
-				controller.setVolume(volume);
+				controller.setVolume(volumeRef.current);
 				songRef.current = controller;
 
-				if (autoplay) {
-					await controller.play();
-					if (cancelled) return;
-					setIsPaused(false);
-				}
-
 				interval = setInterval(() => {
-					if (!songRef.current) return;
-					const progress = songRef.current.progress;
-					const dur = songRef.current.duration;
-					setCurrentTime(progress);
-					setDuration(dur);
-
-					if (dur > 0 && progress >= dur - 0.5) {
-						const { autoplay: ap, loop: lp } = liveRef.current;
-
-						// Loop one: re-seek to start regardless of autoplay
-						if (lp === 'one') {
-							songRef.current.seek(0);
-							setCurrentTime(0);
-							return;
-						}
-
-						if (ap) {
-							const next = pickNextIndex({ fromAutoEnd: true });
-							if (next >= 0) playAt(next);
-						} else {
-							// Se estiver desligado, apenas pausa ao chegar no fim[cite: 3]
-							setIsPaused(true);
-						}
-					}
+					setCurrentTime(controller.progress);
+					setDuration(controller.duration);
 				}, 500);
+
+				if (liveRef.current.autoplay) {
+					await controller.play();
+					if (!cancelled) setIsPaused(false);
+				}
 			} catch (err) {
-				if (!cancelled) setError(String(err));
-			} finally {
-				if (!cancelled) setIsLoading(false);
+				if (cancelled) return;
+				setIsLoading(false);
+				setError(String(err));
 			}
 		};
 
-		load();
+		void load();
 		return () => {
 			cancelled = true;
 			clearInterval(interval);
-			setIsPaused(true);
-			songRef.current?.pause();
+			songRef.current?.dispose();
 			songRef.current = null;
 		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [activeItem?.url, pickNextIndex, playAt]);
+	}, [activeURL, pickNextIndex, play, playAt]);
 
 	useEffect(() => {
+		volumeRef.current = volume;
 		songRef.current?.setVolume(volume);
 	}, [volume]);
 

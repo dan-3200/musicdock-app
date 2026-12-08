@@ -205,7 +205,7 @@ export function MusicGadgetView() {
                 </div>
               </div>
 
-              {error && <p className="player-error" role="alert">Não foi possível carregar esta faixa.</p>}
+              {error && <p className="player-error" role="alert">{error}</p>}
 
               <div className="progress-block">
                 <input

@@ -2,30 +2,25 @@ export interface SongControllerEvents {
 	onError?: () => void;
 	onWaiting?: () => void;
 	onCanPlay?: () => void;
+	onEnded?: () => void;
 }
 
 export class SongController {
-	private static currentInstance: HTMLAudioElement | null = null;
 	private readonly audio: HTMLAudioElement;
 
 	constructor(url: string, events: SongControllerEvents = {}) {
-		this.stopPreviousInstance();
-
 		this.audio = new Audio(url);
 		this.audio.preload = 'auto'; // Garante carregamento mais rápido
 		this.audio.addEventListener('error', () => events.onError?.());
-		this.audio.addEventListener('stalled', () => events.onWaiting?.());
 		this.audio.addEventListener('waiting', () => events.onWaiting?.());
 		this.audio.addEventListener('canplay', () => events.onCanPlay?.());
-		SongController.currentInstance = this.audio;
+		this.audio.addEventListener('ended', () => events.onEnded?.());
 	}
 
-	private stopPreviousInstance(): void {
-		if (SongController.currentInstance) {
-			SongController.currentInstance.pause();
-			SongController.currentInstance.src = ''; // Libera recursos de rede/memória
-			SongController.currentInstance.load();
-		}
+	public dispose(): void {
+		this.audio.pause();
+		this.audio.removeAttribute('src');
+		this.audio.load();
 	}
 
 	public async play(): Promise<void> {

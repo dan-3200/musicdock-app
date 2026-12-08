@@ -24,6 +24,11 @@ func (runner fakeRunner) Run(ctx context.Context, args ...string) ([]byte, error
 
 func TestMediaProxyForwardsRangeAndRequiredHeaders(t *testing.T) {
 	upstream := httptest.NewTLSServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.Header.Get("Range") == "bytes=10-" {
+			writer.Header().Set("Content-Range", "bytes */10")
+			writer.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+			return
+		}
 		require.Equal(t, "bytes=5-9", request.Header.Get("Range"))
 		require.Equal(t, "required-agent", request.Header.Get("User-Agent"))
 		writer.Header().Set("Content-Type", "audio/mp4")
@@ -53,6 +58,15 @@ func TestMediaProxyForwardsRangeAndRequiredHeaders(t *testing.T) {
 	require.Equal(t, http.StatusPartialContent, response.Code)
 	require.Equal(t, "bytes 5-9/10", response.Header().Get("Content-Range"))
 	require.Equal(t, "audio", response.Body.String())
+
+	request = httptest.NewRequest(http.MethodGet, path, nil)
+	request.Header.Set("Range", "bytes=10-")
+	response = httptest.NewRecorder()
+	engine.ServeHTTP(response, request)
+
+	require.Equal(t, http.StatusRequestedRangeNotSatisfiable, response.Code)
+	require.Equal(t, "bytes */10", response.Header().Get("Content-Range"))
+	require.Empty(t, response.Body.String())
 }
 
 func TestMediaProxyResolvesAgainAfterForbidden(t *testing.T) {

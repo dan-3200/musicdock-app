@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -41,7 +42,10 @@ func NewEngine(client *ytdlp.Client) *Engine {
 		client: client,
 		httpClient: &http.Client{Transport: &http.Transport{
 			Proxy:                 http.ProxyFromEnvironment,
+			DialContext:           (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
+			TLSHandshakeTimeout:   10 * time.Second,
 			ResponseHeaderTimeout: 15 * time.Second,
+			IdleConnTimeout:       90 * time.Second,
 		}},
 		sessions: make(map[string]*mediaSession),
 		now:      time.Now,
@@ -117,6 +121,12 @@ func (engine *Engine) ServeHTTP(writer http.ResponseWriter, request *http.Reques
 		}
 	}
 	defer response.Body.Close()
+	if response.StatusCode == http.StatusRequestedRangeNotSatisfiable {
+		copyResponseHeader(writer.Header(), response.Header, "Content-Range")
+		writer.Header().Set("Cache-Control", "no-store")
+		writer.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+		return
+	}
 	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusPartialContent {
 		http.Error(writer, "upstream audio unavailable", http.StatusBadGateway)
 		return
