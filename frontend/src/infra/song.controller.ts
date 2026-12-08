@@ -1,29 +1,25 @@
+import type { PlaybackEvents } from "../features/playback/playbackPort";
+
 export class SongController {
-	private static currentInstance: HTMLAudioElement | null = null;
 	private readonly audio: HTMLAudioElement;
 
-	constructor(url: string) {
-		this.stopPreviousInstance();
-
+	constructor(url: string, events: PlaybackEvents = {}) {
 		this.audio = new Audio(url);
 		this.audio.preload = 'auto'; // Garante carregamento mais rápido
-		SongController.currentInstance = this.audio;
+		this.audio.addEventListener('error', () => events.onError?.());
+		this.audio.addEventListener('waiting', () => events.onWaiting?.());
+		this.audio.addEventListener('canplay', () => events.onCanPlay?.());
+		this.audio.addEventListener('ended', () => events.onEnded?.());
 	}
 
-	private stopPreviousInstance(): void {
-		if (SongController.currentInstance) {
-			SongController.currentInstance.pause();
-			SongController.currentInstance.src = ''; // Libera recursos de rede/memória
-			SongController.currentInstance.load();
-		}
+	public dispose(): void {
+		this.audio.pause();
+		this.audio.removeAttribute('src');
+		this.audio.load();
 	}
 
 	public async play(): Promise<void> {
-		try {
-			await this.audio.play();
-		} catch (error) {
-			console.error('Erro ao reproduzir áudio:', error);
-		}
+		await this.audio.play();
 	}
 
 	public pause(): void {
@@ -64,16 +60,5 @@ export class SongController {
 	public get duration(): number {
 		// Retorna 0 se o áudio ainda não carregou os metadados (evita NaN)
 		return isFinite(this.audio.duration) ? this.audio.duration : 0;
-	}
-
-	/**
-	 * Método utilitário estático para formatação,
-	 * mantendo a lógica de UI separada da lógica de estado.
-	 */
-	public static formatTime(seconds: number): string {
-		if (!seconds || isNaN(seconds)) return '0:00';
-		const m = Math.floor(seconds / 60);
-		const s = Math.floor(seconds % 60);
-		return `${m}:${s.toString().padStart(2, '0')}`;
 	}
 }

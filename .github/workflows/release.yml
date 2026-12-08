@@ -1,0 +1,103 @@
+name: MusicDock release
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }} amd64
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux
+            runner: ubuntu-24.04
+            archive: MusicDock-linux-amd64.tar.gz
+          - target: windows
+            runner: windows-2025
+            archive: MusicDock-windows-amd64.zip
+    env:
+      GOARCH: amd64
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - name: Install Linux build dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libx11-dev
+      - name: Lint and build frontend
+        working-directory: frontend
+        run: |
+          bun install --frozen-lockfile
+          bun run lint
+          bun run build
+      - name: Package Linux build
+        if: matrix.target == 'linux'
+        env:
+          CGO_ENABLED: '1'
+        run: |
+          go build -tags production -trimpath -ldflags="-w -s" -o bin/MusicDock ./cmd
+          go run ./build/tools/download-ytdlp -os linux -arch amd64 -output bin/yt-dlp
+          tar -czf MusicDock-linux-amd64.tar.gz -C bin MusicDock yt-dlp
+      - name: Package Windows build
+        if: matrix.target == 'windows'
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          go build -tags production -trimpath -ldflags="-w -s -H windowsgui" -o bin/MusicDock.exe ./cmd
+          go run ./build/tools/download-ytdlp -os windows -arch amd64 -output bin/yt-dlp.exe
+          Compress-Archive -Path 'bin/MusicDock.exe', 'bin/yt-dlp.exe' -DestinationPath MusicDock-windows-amd64.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MusicDock-${{ matrix.target }}-amd64
+          path: ${{ matrix.archive }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: MusicDock-*-amd64
+          path: release
+          merge-multiple: true
+      - name: Publish packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: build-${{ github.run_number }}-${{ github.sha }}
+          RELEASE_TITLE: MusicDock build ${{ github.run_number }}
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" \
+            release/MusicDock-linux-amd64.tar.gz \
+            release/MusicDock-windows-amd64.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$RELEASE_TITLE" --generate-notes
