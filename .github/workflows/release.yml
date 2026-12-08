@@ -59,16 +59,14 @@ jobs:
           CGO_ENABLED: '1'
         run: |
           go build -tags production -trimpath -ldflags="-w -s" -o bin/MusicDock ./cmd
-          go run ./build/tools/download-ytdlp -os linux -arch amd64 -output bin/yt-dlp
-          tar -czf MusicDock-linux-amd64.tar.gz -C bin MusicDock yt-dlp
+          tar -czf MusicDock-linux-amd64.tar.gz -C bin MusicDock
       - name: Package Windows build
         if: matrix.target == 'windows'
         env:
           CGO_ENABLED: '0'
         run: |
           go build -tags production -trimpath -ldflags="-w -s -H windowsgui" -o bin/MusicDock.exe ./cmd
-          go run ./build/tools/download-ytdlp -os windows -arch amd64 -output bin/yt-dlp.exe
-          Compress-Archive -Path 'bin/MusicDock.exe', 'bin/yt-dlp.exe' -DestinationPath MusicDock-windows-amd64.zip
+          Compress-Archive -Path 'bin/MusicDock.exe' -DestinationPath MusicDock-windows-amd64.zip
       - uses: actions/upload-artifact@v6
         with:
           name: MusicDock-${{ matrix.target }}-amd64

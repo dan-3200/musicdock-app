@@ -1,18 +1,6 @@
 version: '3'
 
 tasks:
-  setup:ytdlp:
-    summary: Downloads and verifies the pinned yt-dlp sidecar
-    cmds:
-      - go run ./build/tools/download-ytdlp -os {{.TARGET_OS}} -arch {{.TARGET_ARCH}} -output "{{.OUTPUT}}"
-    vars:
-      TARGET_OS: '{{.TARGET_OS | default OS}}'
-      TARGET_ARCH: '{{.TARGET_ARCH | default ARCH}}'
-      OUTPUT: '{{.OUTPUT | default "bin/yt-dlp"}}'
-    env:
-      GOOS: '{{OS}}'
-      GOARCH: '{{ARCH}}'
-
   go:mod:tidy:
     summary: Runs `go mod tidy`
     internal: true
@@ -260,7 +248,6 @@ tasks:
         OBFUSCATED=true obfuscated build via garble (requires garble installed)
         EXTRA_TAGS      additional comma-separated build tags
     deps:
-      - task: setup:ytdlp
       - task: build:frontend
         vars:
           DEV:

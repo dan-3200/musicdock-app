@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DiscoveryPort } from "./discoveryPort";
+import { searchErrorMessage, type DiscoveryPort } from "./discoveryPort";
+import { searchRecommendationGroups } from "./searchRecommendationGroups";
 import type { VideoResult } from "../../shared/track";
 
 const DEFAULT_RESULT_LIMIT = 12;
@@ -10,6 +11,7 @@ const MAX_SEEDS_PER_SOURCE = 12;
 const SEARCH_VARIANTS = ['', 'music', 'radio'];
 
 export interface UseRecommendationsOptions {
+	enabled: boolean;
 	likedSongs: readonly VideoResult[];
 	history: readonly VideoResult[];
 	limit?: number;
@@ -28,6 +30,7 @@ export interface UseRecommendationsResult {
  * device. No request is made until at least one usable liked/history song exists.
  */
 export function useRecommendations(discovery: DiscoveryPort, {
+	enabled,
 	likedSongs,
 	history,
 	limit = DEFAULT_RESULT_LIMIT,
@@ -67,6 +70,11 @@ export function useRecommendations(discovery: DiscoveryPort, {
 			};
 		}
 
+		if (!enabled) {
+			setIsLoading(false);
+			return;
+		}
+
 		const { likedSongs: currentLikes, history: currentHistory } = signalsRef.current;
 		const queries = buildQueries(currentLikes, currentHistory, refreshVersion);
 		if (queries.length === 0) {
@@ -81,29 +89,14 @@ export function useRecommendations(discovery: DiscoveryPort, {
 		setIsLoading(true);
 		setError(null);
 
-		void Promise.allSettled(queries.map((query) => discovery.SearchVideos(query)))
-			.then((responses) => {
+		void searchRecommendationGroups(discovery, queries, () => disposed)
+			.then((groups) => {
 				if (disposed || currentRequest !== requestVersion.current) return;
-
-				const successful = responses
-					.filter(isFulfilled)
-					.map((response) => response.value ?? []);
-				const next = mergeRecommendations(
-					successful,
-					currentLikes,
-					currentHistory,
-					resultLimit,
-				);
-
-				setRecommendations(next);
-				if (successful.length === 0) {
-					setError('Não foi possível carregar recomendações agora.');
-				}
+				setRecommendations(mergeRecommendations(groups, currentLikes, currentHistory, resultLimit));
 			})
-			.catch((reason: unknown) => {
+			.catch((error: unknown) => {
 				if (disposed || currentRequest !== requestVersion.current) return;
-				setRecommendations([]);
-				setError(errorMessage(reason));
+				setError(searchErrorMessage(error, 'Não foi possível carregar recomendações agora.'));
 			})
 			.finally(() => {
 				if (!disposed && currentRequest === requestVersion.current) {
@@ -114,7 +107,7 @@ export function useRecommendations(discovery: DiscoveryPort, {
 		return () => {
 			disposed = true;
 		};
-	}, [discovery, refreshVersion, resultLimit, signalFingerprint]);
+	}, [discovery, enabled, refreshVersion, resultLimit, signalFingerprint]);
 
 	return { recommendations, isLoading, error, hasSignals, refresh };
 }
@@ -262,16 +255,7 @@ function isVideoResult(value: unknown): value is VideoResult {
 		typeof song.thumbnail === 'string' && typeof song.url === 'string';
 }
 
-function isFulfilled<T>(result: PromiseSettledResult<T>): result is PromiseFulfilledResult<T> {
-	return result.status === 'fulfilled';
-}
-
 function clampLimit(limit: number): number {
 	if (!Number.isFinite(limit)) return DEFAULT_RESULT_LIMIT;
 	return Math.min(MAX_RESULT_LIMIT, Math.max(1, Math.floor(limit)));
-}
-
-function errorMessage(reason: unknown): string {
-	if (reason instanceof Error && reason.message.trim()) return reason.message;
-	return 'Não foi possível carregar recomendações agora.';
 }

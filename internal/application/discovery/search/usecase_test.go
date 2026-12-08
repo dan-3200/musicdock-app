@@ -4,19 +4,24 @@ import (
 	"context"
 	"github.com/stretchr/testify/require"
 	"music-app/internal/application/discovery/search"
-	"music-app/internal/infrastructure/ytdlp"
 	"testing"
 )
 
-type runnerFunc func(context.Context, ...string) ([]byte, error)
+type searchFunc func(context.Context, string, int) ([]search.Result, error)
 
-func (f runnerFunc) Run(ctx context.Context, args ...string) ([]byte, error) { return f(ctx, args...) }
+func (f searchFunc) Search(ctx context.Context, query string, limit int) ([]search.Result, error) {
+	return f(ctx, query, limit)
+}
 
-func TestSearchVideosMapsYTDLPResults(t *testing.T) {
-	client := ytdlp.NewClient(runnerFunc(func(_ context.Context, args ...string) ([]byte, error) {
-		require.Contains(t, args, "ytsearch20:Limp Bizkit Break Stuff")
-		return []byte(`{"entries":[{"id":"abcDEF123_-","title":"Break Stuff","thumbnail":"https://img.example/cover.jpg"}]}`), nil
-	}))
+func TestSearchVideosMapsResults(t *testing.T) {
+	client := searchFunc(func(_ context.Context, query string, limit int) ([]search.Result, error) {
+		require.Equal(t, "  Limp  Bizkit Break Stuff ", query)
+		require.Equal(t, 20, limit)
+		return []search.Result{{
+			ID: "abcDEF123_-", Title: "Break Stuff", Thumbnail: "https://img.example/cover.jpg",
+			URL: "https://www.youtube.com/watch?v=abcDEF123_-",
+		}}, nil
+	})
 
 	results, err := search.SearchVideos(client, "  Limp  Bizkit Break Stuff ")
 

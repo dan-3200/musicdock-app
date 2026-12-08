@@ -34,11 +34,6 @@ tasks:
     internal: true
     deps:
       - task: common:go:mod:tidy
-      - task: common:setup:ytdlp
-        vars:
-          TARGET_OS: linux
-          TARGET_ARCH: '{{.ARCH | default ARCH}}'
-          OUTPUT: bin/yt-dlp
       - task: common:build:frontend
         vars:
           BUILD_FLAGS:
@@ -67,11 +62,6 @@ tasks:
     summary: Builds for Linux using Docker
     internal: true
     deps:
-      - task: common:setup:ytdlp
-        vars:
-          TARGET_OS: linux
-          TARGET_ARCH: '{{.ARCH | default "amd64"}}'
-          OUTPUT: bin/yt-dlp
       - task: common:build:frontend
         vars:
           OBFUSCATED:

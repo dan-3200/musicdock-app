@@ -9,8 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"music-app/internal/application/discovery/search"
 	session "music-app/internal/application/playback/resolve"
-	"music-app/internal/infrastructure/ytdlp"
+	"music-app/internal/infrastructure/youtube"
 )
 
 var errUnknownSession = errors.New("unknown media session")
@@ -19,13 +20,19 @@ const (
 	mediaRoutePrefix = "/media/"
 )
 
+type MediaClient interface {
+	session.Resolver
+	search.Searcher
+	Download(context.Context, string, string) error
+}
+
 type Engine struct {
-	client     *ytdlp.Client
+	client     MediaClient
 	httpClient *http.Client
 	sessions   *session.Manager
 }
 
-func NewEngine(client *ytdlp.Client) *Engine {
+func NewEngine(client MediaClient) *Engine {
 	return &Engine{
 		client: client,
 		httpClient: &http.Client{Transport: &http.Transport{
@@ -35,11 +42,11 @@ func NewEngine(client *ytdlp.Client) *Engine {
 			ResponseHeaderTimeout: 15 * time.Second,
 			IdleConnTimeout:       90 * time.Second,
 		}},
-		sessions: session.New(client, ytdlp.ValidateVideoURL),
+		sessions: session.New(client, youtube.ValidateVideoURL),
 	}
 }
 
-func (engine *Engine) Client() *ytdlp.Client {
+func (engine *Engine) Client() MediaClient {
 	return engine.client
 }
 
@@ -145,7 +152,7 @@ func (engine *Engine) openUpstream(request *http.Request, token string, force bo
 	if ifRange := request.Header.Get("If-Range"); ifRange != "" {
 		upstream.Header.Set("If-Range", ifRange)
 	}
-	response, err := engine.httpClient.Do(upstream)
+	response, err := youtube.OpenAudio(request.Context(), engine.httpClient, upstream, stream.ContentLength)
 	return response, stream, err
 }
 
