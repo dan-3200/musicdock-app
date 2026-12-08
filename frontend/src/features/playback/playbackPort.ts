@@ -2,6 +2,8 @@ export interface PlaybackEvents {
   onError?: () => void;
   onWaiting?: () => void;
   onCanPlay?: () => void;
+  onPlaying?: () => void;
+  onPause?: () => void;
   onEnded?: () => void;
 }
 
