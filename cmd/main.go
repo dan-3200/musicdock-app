@@ -1,7 +1,6 @@
 package main
 
 import (
-	"embed"
 	"errors"
 	"log"
 	"net"
@@ -9,18 +8,13 @@ import (
 	"runtime"
 	"time"
 
+	appassets "music-app"
 	music "music-app/internal/infrastructure/mediahttp"
 	"music-app/internal/infrastructure/wails"
 	"music-app/internal/infrastructure/ytdlp"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
-
-//go:embed all:frontend/dist
-var assets embed.FS
-
-//go:embed all:img/*
-var resources embed.FS
 
 func main() {
 	var mainWindow *application.WebviewWindow
@@ -59,7 +53,7 @@ func main() {
 		Name:        "MusicDock",
 		Description: "MusicDock desktop music player",
 		Assets: application.AssetOptions{
-			Handler:    application.AssetFileServerFS(assets),
+			Handler:    application.AssetFileServerFS(appassets.Frontend),
 			Middleware: musicEngine.Middleware,
 		},
 		SingleInstance: &application.SingleInstanceOptions{
@@ -98,7 +92,7 @@ func main() {
 		},
 	})
 
-	handler := wails.NewHandler(app, mainWindow, resources, musicEngine, mediaOrigin)
+	handler := wails.NewHandler(app, mainWindow, appassets.Resources, musicEngine, mediaOrigin)
 	app.RegisterService(application.NewService(handler))
 
 	if err := app.Run(); err != nil {
