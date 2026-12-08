@@ -7,7 +7,7 @@ import {
 	SaveSongDialog,
 	SearchVideos,
 	SetTrayIconEnabled,
-} from '../../bindings/music-app/internal/infrastructure/wails/handler';
+} from "../../bindings/music-app/internal/infrastructure/wails/handler";
 
 export class NativeCommands {
 	static Minimizar = async () => {

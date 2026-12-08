@@ -1,14 +1,9 @@
-export interface SongControllerEvents {
-	onError?: () => void;
-	onWaiting?: () => void;
-	onCanPlay?: () => void;
-	onEnded?: () => void;
-}
+import type { PlaybackEvents } from "../features/playback/playbackPort";
 
 export class SongController {
 	private readonly audio: HTMLAudioElement;
 
-	constructor(url: string, events: SongControllerEvents = {}) {
+	constructor(url: string, events: PlaybackEvents = {}) {
 		this.audio = new Audio(url);
 		this.audio.preload = 'auto'; // Garante carregamento mais rápido
 		this.audio.addEventListener('error', () => events.onError?.());
@@ -65,16 +60,5 @@ export class SongController {
 	public get duration(): number {
 		// Retorna 0 se o áudio ainda não carregou os metadados (evita NaN)
 		return isFinite(this.audio.duration) ? this.audio.duration : 0;
-	}
-
-	/**
-	 * Método utilitário estático para formatação,
-	 * mantendo a lógica de UI separada da lógica de estado.
-	 */
-	public static formatTime(seconds: number): string {
-		if (!seconds || isNaN(seconds)) return '0:00';
-		const m = Math.floor(seconds / 60);
-		const s = Math.floor(seconds % 60);
-		return `${m}:${s.toString().padStart(2, '0')}`;
 	}
 }
