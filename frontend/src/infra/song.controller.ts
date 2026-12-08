@@ -9,6 +9,8 @@ export class SongController {
 		this.audio.addEventListener('error', () => events.onError?.());
 		this.audio.addEventListener('waiting', () => events.onWaiting?.());
 		this.audio.addEventListener('canplay', () => events.onCanPlay?.());
+		this.audio.addEventListener('playing', () => events.onPlaying?.());
+		this.audio.addEventListener('pause', () => events.onPause?.());
 		this.audio.addEventListener('ended', () => events.onEnded?.());
 	}
 

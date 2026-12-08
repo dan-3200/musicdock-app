@@ -91,12 +91,11 @@ export function usePlayer(playback: PlaybackPort) {
 		setError(null);
 		try {
 			await controller.play();
-			if (songRef.current === controller) setIsPaused(false);
-		} catch {
+		} catch (err) {
 			if (songRef.current !== controller) return;
+			if (err instanceof DOMException && err.name === 'AbortError') return;
 			setIsLoading(false);
-			setIsPaused(true);
-			setError('Não foi possível reproduzir este formato de áudio.');
+			setError('Não foi possível iniciar a reprodução.');
 		}
 	}, []);
 	const pause = useCallback(() => {
@@ -153,6 +152,16 @@ export function usePlayer(playback: PlaybackPort) {
 					onCanPlay: () => {
 						if (!cancelled) setIsLoading(false);
 					},
+					onPlaying: () => {
+						if (cancelled) return;
+						setIsLoading(false);
+						setIsPaused(false);
+					},
+					onPause: () => {
+						if (cancelled) return;
+						setIsLoading(false);
+						setIsPaused(true);
+					},
 					onEnded: () => {
 						if (cancelled) return;
 						setIsPaused(true);
@@ -176,10 +185,7 @@ export function usePlayer(playback: PlaybackPort) {
 					setDuration(controller.duration);
 				}, 500);
 
-				if (liveRef.current.autoplay) {
-					await controller.play();
-					if (!cancelled) setIsPaused(false);
-				}
+				if (liveRef.current.autoplay) void play();
 			} catch (err) {
 				if (cancelled) return;
 				setIsLoading(false);
