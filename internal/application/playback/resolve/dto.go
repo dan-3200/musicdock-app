@@ -8,10 +8,11 @@ type Input struct {
 }
 
 type Stream struct {
-	URL       string
-	MimeType  string
-	FormatID  string
-	Codec     string
-	Headers   map[string]string
-	ExpiresAt time.Time
+	URL           string
+	ContentLength int64
+	MimeType      string
+	FormatID      string
+	Codec         string
+	Headers       map[string]string
+	ExpiresAt     time.Time
 }

@@ -87,7 +87,7 @@ function SearchResults({ discoverSection, hasRecommendationSignals, recommendati
     <>
 {discoverSection === "search" ? <>
         <form className="search-box" onSubmit={(event) => { event.preventDefault(); submitSearch(); }}>
-          <Search aria-hidden="true" />
+          <button type="submit" aria-label="Buscar" title="Buscar"><Search aria-hidden="true" /></button>
           <input ref={inputRef} value={query} onFocus={() => setShowSuggestions(true)} onBlur={() => setTimeout(() => setShowSuggestions(false), 120)} onChange={(event) => setQuery(event.target.value)} placeholder="Artista, música ou álbum" aria-label="Buscar música" />
           {query && <button type="button" aria-label="Limpar busca" onMouseDown={(event) => event.preventDefault()} onClick={() => { setQuery(""); inputRef.current?.focus(); }}><X /></button>}
         </form>

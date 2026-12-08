@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DiscoveryPort } from "./discoveryPort";
+import { searchErrorMessage, type DiscoveryPort } from "./discoveryPort";
 import type { VideoResult } from "../../shared/track";
 
 export function useSearch(discovery: DiscoveryPort) {
@@ -25,9 +25,9 @@ export function useSearch(discovery: DiscoveryPort) {
 			const data = await discovery.SearchVideos(cleanQuery);
 			if (currentRequest !== requestVersion.current) return;
 			setResults(data ?? []);
-		} catch {
+		} catch (error) {
 			if (currentRequest !== requestVersion.current) return;
-			setError('Não foi possível buscar músicas agora.');
+			setError(searchErrorMessage(error, 'Não foi possível buscar músicas agora.'));
 		} finally {
 			if (currentRequest === requestVersion.current) setIsLoading(false);
 		}

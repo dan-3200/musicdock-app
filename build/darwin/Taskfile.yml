@@ -28,11 +28,6 @@ tasks:
     internal: true
     deps:
       - task: common:go:mod:tidy
-      - task: common:setup:ytdlp
-        vars:
-          TARGET_OS: darwin
-          TARGET_ARCH: '{{.ARCH | default ARCH}}'
-          OUTPUT: bin/yt-dlp
       - task: common:build:frontend
         vars:
           BUILD_FLAGS:
@@ -171,8 +166,6 @@ tasks:
           cp build/darwin/Assets.car "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources"
         fi
       - cp "{{.BIN_DIR}}/{{.APP_NAME}}" "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/MacOS"
-      - cp "{{.BIN_DIR}}/yt-dlp" "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources/yt-dlp"
-      - chmod +x "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources/yt-dlp"
       - cp build/darwin/Info.plist "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents"
       - task: '{{if eq OS "darwin"}}codesign:adhoc{{else}}codesign:skip{{end}}'
 

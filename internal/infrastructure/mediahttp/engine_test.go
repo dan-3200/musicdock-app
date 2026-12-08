@@ -2,7 +2,6 @@ package mediahttp
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,15 +10,19 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"music-app/internal/infrastructure/ytdlp"
+	"music-app/internal/application/playback/resolve"
+	"music-app/internal/infrastructure/youtube"
 
 	"github.com/stretchr/testify/require"
 )
 
-type fakeRunner func(context.Context, ...string) ([]byte, error)
+type fakeMediaClient struct {
+	MediaClient
+	resolve func() resolve.Stream
+}
 
-func (runner fakeRunner) Run(ctx context.Context, args ...string) ([]byte, error) {
-	return runner(ctx, args...)
+func (client fakeMediaClient) Resolve(context.Context, string) (resolve.Stream, error) {
+	return client.resolve(), nil
 }
 
 func TestMediaProxyForwardsRangeAndRequiredHeaders(t *testing.T) {
@@ -39,12 +42,9 @@ func TestMediaProxyForwardsRangeAndRequiredHeaders(t *testing.T) {
 	}))
 	defer upstream.Close()
 
-	client := ytdlp.NewClient(fakeRunner(func(context.Context, ...string) ([]byte, error) {
-		return []byte(fmt.Sprintf(`{
-			"url":%q,"ext":"m4a","format_id":"140","acodec":"mp4a.40.2",
-			"protocol":"https","http_headers":{"User-Agent":"required-agent"}
-		}`, upstream.URL)), nil
-	}))
+	client := fakeMediaClient{resolve: func() resolve.Stream {
+		return resolve.Stream{URL: upstream.URL, MimeType: "audio/mp4", Headers: map[string]string{"User-Agent": "required-agent"}}
+	}}
 	engine := NewEngine(client)
 	engine.httpClient = upstream.Client()
 	path, err := engine.Prepare("https://www.youtube.com/watch?v=abcDEF123_-")
@@ -82,12 +82,10 @@ func TestMediaProxyResolvesAgainAfterForbidden(t *testing.T) {
 	defer upstream.Close()
 
 	var resolves atomic.Int32
-	client := ytdlp.NewClient(fakeRunner(func(context.Context, ...string) ([]byte, error) {
+	client := fakeMediaClient{resolve: func() resolve.Stream {
 		resolves.Add(1)
-		return []byte(fmt.Sprintf(`{
-			"url":%q,"ext":"webm","format_id":"251","acodec":"opus","protocol":"https"
-		}`, upstream.URL)), nil
-	}))
+		return resolve.Stream{URL: upstream.URL, MimeType: "audio/webm"}
+	}}
 	engine := NewEngine(client)
 	engine.httpClient = upstream.Client()
 	path, err := engine.Prepare("https://www.youtube.com/watch?v=abcDEF123_-")
@@ -102,9 +100,7 @@ func TestMediaProxyResolvesAgainAfterForbidden(t *testing.T) {
 }
 
 func TestMediaProxyRejectsUnknownTokenAndMethod(t *testing.T) {
-	engine := NewEngine(ytdlp.NewClient(fakeRunner(func(context.Context, ...string) ([]byte, error) {
-		return nil, nil
-	})))
+	engine := NewEngine(fakeMediaClient{})
 
 	notFound := httptest.NewRecorder()
 	engine.ServeHTTP(notFound, httptest.NewRequest(http.MethodGet, mediaRoutePrefix+"unknown", nil))
@@ -119,8 +115,7 @@ func TestEngineLive(t *testing.T) {
 	if os.Getenv("MUSICDOCK_LIVE_TESTS") == "" {
 		t.Skip("set MUSICDOCK_LIVE_TESTS=1 to run integration tests")
 	}
-	client, err := ytdlp.NewDefaultClient()
-	require.NoError(t, err)
+	client := youtube.NewClient()
 	engine := NewEngine(client)
 	path, err := engine.Prepare("https://www.youtube.com/watch?v=5abamRO41fE")
 	require.NoError(t, err)

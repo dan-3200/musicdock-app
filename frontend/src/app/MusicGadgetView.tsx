@@ -48,13 +48,15 @@ export function MusicGadgetView({ discovery, playback, desktop, storage }: {
     renamePlaylist, deletePlaylist, addSongToPlaylist, removeSongFromPlaylist,
     isSongInPlaylist,
   } = useLibrary(storage);
-  const {
-    recommendations, isLoading: recommendationsLoading, error: recommendationsError,
-    hasSignals: hasRecommendationSignals, refresh: refreshRecommendations,
-  } = useRecommendations(discovery, { likedSongs, history });
   const [view, setView] = useState<View>("now");
   const [librarySection, setLibrarySection] = useState<LibrarySection>("liked");
   const [discoverSection, setDiscoverSection] = useState<DiscoverSection>("recommended");
+  const {
+    recommendations, isLoading: recommendationsLoading, error: recommendationsError,
+    hasSignals: hasRecommendationSignals, refresh: refreshRecommendations,
+  } = useRecommendations(discovery, {
+    enabled: view === "search" && discoverSection === "recommended", likedSongs, history,
+  });
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [playlistTarget, setPlaylistTarget] = useState<VideoResult | null>(null);
   const [newPlaylistName, setNewPlaylistName] = useState("");

@@ -11,17 +11,14 @@ import (
 	appassets "music-app"
 	music "music-app/internal/infrastructure/mediahttp"
 	"music-app/internal/infrastructure/wails"
-	"music-app/internal/infrastructure/ytdlp"
+	"music-app/internal/infrastructure/youtube"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func main() {
 	var mainWindow *application.WebviewWindow
-	youtubeClient, err := ytdlp.NewDefaultClient()
-	if err != nil {
-		log.Fatalf("initializing yt-dlp: %v", err)
-	}
+	youtubeClient := youtube.NewClient()
 	musicEngine := music.NewEngine(youtubeClient)
 
 	var mediaOrigin string
