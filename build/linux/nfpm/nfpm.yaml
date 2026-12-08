@@ -15,8 +15,8 @@ contents:
     dst: "/usr/local/bin/MusicDock"
   - src: "./build/appicon.png"
     dst: "/usr/share/icons/hicolor/128x128/apps/MusicDock.png"
-  - src: "./build/linux/MusicDock.desktop"
-    dst: "/usr/share/applications/MusicDock.desktop"
+  - src: "./build/linux/com.daniel.musicdock.desktop"
+    dst: "/usr/share/applications/com.daniel.musicdock.desktop"
 
 # GTK4 / WebKitGTK 6.0 are used by native Wails v3 Linux builds.
 depends:

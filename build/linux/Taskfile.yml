@@ -138,7 +138,7 @@ tasks:
     summary: Generates the Linux desktop entry
     dir: build
     cmds:
-      - wails3 generate .desktop -name "{{.APP_NAME}}" -exec "{{.APP_NAME}}" -icon "{{.APP_NAME}}" -outputfile "{{.ROOT_DIR}}/build/linux/{{.APP_NAME}}.desktop" -categories "AudioVideo;Audio;Player;"
+      - wails3 generate .desktop -name "{{.APP_NAME}}" -exec "{{.APP_NAME}}" -icon "{{.APP_NAME}}" -outputfile "{{.ROOT_DIR}}/build/linux/com.daniel.musicdock.desktop" -categories "AudioVideo;Audio;Player;"
 
   run:
     summary: Runs the Linux build

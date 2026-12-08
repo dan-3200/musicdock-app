@@ -8,12 +8,12 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
+
 	appassets "music-app"
 	music "music-app/internal/infrastructure/mediahttp"
 	"music-app/internal/infrastructure/wails"
 	"music-app/internal/infrastructure/youtube"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func main() {
@@ -65,6 +65,9 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
+		Linux: application.LinuxOptions{
+			ApplicationID: "com.daniel.musicdock",
+		},
 	})
 
 	mainWindow = app.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -86,6 +89,10 @@ func main() {
 			TitleBar:   application.MacTitleBarHidden,
 			Backdrop:   application.MacBackdropTransparent,
 			Appearance: application.NSAppearanceNameDarkAqua,
+		},
+		Linux: application.LinuxWindow{
+			WindowIsTranslucent: true,
+			WebviewGpuPolicy:    application.WebviewGpuPolicyOnDemand,
 		},
 	})
 
