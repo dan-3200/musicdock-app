@@ -1,0 +1,280 @@
+html {
+  --surface: #f6f7f5;
+  --panel: #fff;
+  --hover: #edf0eb;
+  --line: #dce1db;
+  --ink: #202821;
+  --muted: #526156;
+  --accent: #146747;
+  --accent-soft: #e0f2e7;
+  --on-accent: #fff;
+  --range-track: #dce1db;
+  --danger: #a72236;
+}
+
+html[data-theme='dark'] {
+  --surface: #28282b;
+  --panel: #303135;
+  --hover: #3a3c40;
+  --line: #484b50;
+  --ink: #f3f5f2;
+  --muted: #b9c1b9;
+  --accent: #ade4c0;
+  --accent-soft: #334b3e;
+  --on-accent: #15291e;
+  --range-track: #50545a;
+  --danger: #ffacb8;
+}
+
+html[data-theme] .dock-window {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+html[data-theme] .dock-titlebar {
+  height: 48px;
+  padding-inline: 16px 10px;
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--panel);
+}
+.dock-wordmark {
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.dock-wordmark__mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--accent);
+}
+
+.dock-wordmark__mark span {
+  width: 0;
+  height: 0;
+  margin-left: 2px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 6px solid var(--on-accent);
+  background: transparent;
+}
+
+.dock-window-actions button {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+
+.dock-window-actions button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.now-playing {
+  padding: 18px 20px 12px;
+}
+
+.now-playing__hero {
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.now-playing .artwork--large {
+  width: 112px;
+  height: 112px;
+  border: 0;
+  border-radius: 10px;
+}
+
+html[data-theme] .artwork {
+  color: var(--accent);
+  border-color: var(--line);
+  background: var(--accent-soft);
+}
+
+html[data-theme] .artwork > svg {
+  color: var(--accent);
+}
+
+.artwork--playing::after {
+  inset: auto 6px 6px auto;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+html[data-theme] :is(.now-playing h1, .view-heading h2) {
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1.14;
+  letter-spacing: -.035em;
+}
+
+html[data-theme] .eyebrow {
+  color: var(--accent);
+  font-size: 10px;
+}
+
+html[data-theme] :is(.now-playing__hint, .view-heading span, .song-row__main span, .time-row, .empty-copy, .empty-state, .settings-group p) {
+  color: var(--muted);
+}
+
+html[data-theme] :is(.player-error, .settings-error, .empty-state--error strong, .empty-state--error > svg) {
+  color: var(--danger);
+}
+.progress-block {
+  padding-top: 12px;
+}
+
+html[data-theme] .dock-range {
+  border-radius: 999px;
+  background: var(--range-track);
+  accent-color: var(--accent);
+}
+
+html[data-theme] .dock-range--progress {
+  background: linear-gradient(90deg, var(--accent) var(--progress, 0%), var(--range-track) var(--progress, 0%));
+}
+
+html[data-theme] .dock-range::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  border-color: var(--surface);
+  background: var(--accent);
+}
+.transport {
+  gap: 12px;
+  margin: 10px 0;
+}
+
+html[data-theme] .play-button,
+html[data-theme] .play-button:hover:not(:disabled) {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.play-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+html[data-theme] .dock-icon-button {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+html[data-theme] .dock-icon-button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--hover);
+}
+
+html[data-theme] .dock-icon-button--active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+html[data-theme] .now-playing__footer {
+  padding-top: 8px;
+  border-color: var(--line);
+}
+
+html[data-theme] .dock-nav {
+  height: 62px;
+  gap: 4px;
+  padding: 6px 12px;
+  border-color: var(--line);
+  background: var(--panel);
+}
+
+.dock-nav button {
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 10px;
+  font-size: 10px;
+}
+
+html[data-theme] .dock-nav button {
+  color: var(--muted);
+}
+
+html[data-theme] .dock-nav button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+
+html[data-theme] .dock-nav button.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.dock-nav svg {
+  width: 17px;
+  height: 17px;
+}
+
+.dock-nav b {
+  top: 4px;
+  right: 8px;
+  color: var(--ink);
+  background: var(--hover);
+}
+.library-view {
+  padding-inline: 16px;
+}
+
+html[data-theme] :is(.section-tabs, .search-box, .settings-group, .playlist-picker) {
+  border-radius: 12px;
+  border-color: var(--line);
+  background: var(--panel);
+}
+
+html[data-theme] .section-tabs button {
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+html[data-theme] .section-tabs button.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+html[data-theme] :is(.section-tabs button:hover, .song-row:hover, .playlist-card:hover) {
+  background: var(--hover);
+}
+
+html[data-theme] .search-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+html[data-theme] :is(.song-row, .playlist-card, .result-list) {
+  border-color: var(--line);
+}
+
+html[data-theme] .song-row--active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+html[data-theme] :is(button, input):focus-visible {
+  outline-color: var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-height: 430px) {
+  html[data-theme] .dock-titlebar { height: 42px; }
+  html[data-theme] .dock-nav { height: 52px; }
+  .now-playing { padding: 12px 16px 8px; }
+  .now-playing .artwork--large { width: 88px; height: 88px; }
+}

@@ -252,11 +252,11 @@ function PlayerNavigation({ view, setView, likedSongs, queue }: {
 }) {
   return (
     <nav className="dock-nav" aria-label="Navegação principal">
-          <button type="button" className={view === "now" ? "is-active" : ""} onClick={() => setView("now")}><Music2 /><span>Agora</span></button>
-          <button type="button" className={view === "search" ? "is-active" : ""} onClick={() => setView("search")}><Sparkles /><span>Descobrir</span></button>
-          <button type="button" className={view === "library" ? "is-active" : ""} onClick={() => setView("library")}><Library /><span>Biblioteca</span>{likedSongs.length > 0 && <b>{likedSongs.length}</b>}</button>
-          <button type="button" className={view === "queue" ? "is-active" : ""} onClick={() => setView("queue")}><ListMusic /><span>Fila</span>{queue.length > 0 && <b>{queue.length}</b>}</button>
-          <button type="button" className={view === "settings" ? "is-active" : ""} onClick={() => setView("settings")}><Settings /><span>Config</span></button>
+          <button type="button" aria-current={view === "now" ? "page" : undefined} className={view === "now" ? "is-active" : ""} onClick={() => setView("now")}><Music2 /><span>Agora</span></button>
+          <button type="button" aria-current={view === "search" ? "page" : undefined} className={view === "search" ? "is-active" : ""} onClick={() => setView("search")}><Sparkles /><span>Descobrir</span></button>
+          <button type="button" aria-current={view === "library" ? "page" : undefined} className={view === "library" ? "is-active" : ""} onClick={() => setView("library")}><Library /><span>Biblioteca</span>{likedSongs.length > 0 && <b>{likedSongs.length}</b>}</button>
+          <button type="button" aria-current={view === "queue" ? "page" : undefined} className={view === "queue" ? "is-active" : ""} onClick={() => setView("queue")}><ListMusic /><span>Fila</span>{queue.length > 0 && <b>{queue.length}</b>}</button>
+          <button type="button" aria-current={view === "settings" ? "page" : undefined} className={view === "settings" ? "is-active" : ""} onClick={() => setView("settings")}><Settings /><span>Config</span></button>
         </nav>
   );
 }
