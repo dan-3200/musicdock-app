@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"music-app/internal/application/discovery/search"
+	session "music-app/internal/application/playback/resolve"
 	"net/url"
 	"os"
 	"os/exec"
@@ -55,21 +57,9 @@ type Client struct {
 	runner Runner
 }
 
-type SearchResult struct {
-	ID        string
-	Title     string
-	Thumbnail string
-	URL       string
-}
+type SearchResult = search.Result
 
-type Stream struct {
-	URL       string
-	MimeType  string
-	FormatID  string
-	Codec     string
-	Headers   map[string]string
-	ExpiresAt time.Time
-}
+type Stream = session.Stream
 
 func NewClient(runner Runner) *Client {
 	return &Client{runner: runner}
@@ -107,6 +97,16 @@ func FindExecutable() (string, error) {
 			}
 		}
 	}
+	if path := findInWorkingDirectory(name); path != "" {
+		return path, nil
+	}
+	if path, err := exec.LookPath(name); err == nil {
+		return path, nil
+	}
+	return "", errors.New("yt-dlp executable was not found")
+}
+
+func findInWorkingDirectory(name string) string {
 	if workingDirectory, err := os.Getwd(); err == nil {
 		directory := workingDirectory
 		for range 5 {
@@ -115,7 +115,7 @@ func FindExecutable() (string, error) {
 				filepath.Join(directory, "bin", name),
 			} {
 				if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
-					return candidate, nil
+					return candidate
 				}
 			}
 			parent := filepath.Dir(directory)
@@ -125,10 +125,7 @@ func FindExecutable() (string, error) {
 			directory = parent
 		}
 	}
-	if path, err := exec.LookPath(name); err == nil {
-		return path, nil
-	}
-	return "", errors.New("yt-dlp executable was not found")
+	return ""
 }
 
 func (client *Client) Search(ctx context.Context, query string, limit int) ([]SearchResult, error) {
@@ -250,50 +247,4 @@ func (client *Client) Resolve(ctx context.Context, videoURL string) (Stream, err
 		Headers:   payload.Http_headers,
 		ExpiresAt: expiresAt,
 	}, nil
-}
-
-func (client *Client) Download(ctx context.Context, videoURL, destination string) error {
-	if err := ValidateVideoURL(videoURL); err != nil {
-		return err
-	}
-	if strings.TrimSpace(destination) == "" {
-		return errors.New("download destination is empty")
-	}
-	_, err := client.runner.Run(ctx,
-		"--no-playlist",
-		"--no-warnings",
-		"--no-part",
-		"-f", "bestaudio[ext=m4a]",
-		"-o", destination,
-		videoURL,
-	)
-	if err != nil {
-		return fmt.Errorf("downloading audio with yt-dlp: %w", err)
-	}
-	return nil
-}
-
-func ValidateVideoURL(value string) error {
-	parsed, err := url.Parse(value)
-	if err != nil || parsed.Scheme != "https" {
-		return errors.New("invalid YouTube video URL")
-	}
-	host := strings.ToLower(parsed.Hostname())
-	if host != "youtube.com" && host != "www.youtube.com" && host != "music.youtube.com" && host != "youtu.be" {
-		return errors.New("video URL is not from YouTube")
-	}
-	return nil
-}
-
-func validVideoID(id string) bool {
-	if len(id) != 11 {
-		return false
-	}
-	for _, char := range id {
-		if (char < 'a' || char > 'z') && (char < 'A' || char > 'Z') &&
-			(char < '0' || char > '9') && char != '-' && char != '_' {
-			return false
-		}
-	}
-	return true
 }

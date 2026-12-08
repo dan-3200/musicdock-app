@@ -108,7 +108,7 @@ func TestClientLive(t *testing.T) {
 	request.Header.Set("Range", "bytes=0-1023")
 	response, err := http.DefaultClient.Do(request)
 	require.NoError(t, err)
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	require.Contains(t, []int{http.StatusOK, http.StatusPartialContent}, response.StatusCode)
 	require.True(t, strings.HasPrefix(response.Header.Get("Content-Type"), "audio/"), response.Header.Get("Content-Type"))
 }

@@ -7,32 +7,32 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as service$0 from "../service/models.js";
+import * as search$0 from "../../application/discovery/search/models.js";
 
 export function DownloadSong(url: string, pathName: string): $CancellablePromise<void> {
-    return $Call.ByID(2255307415, url, pathName);
+    return $Call.ByID(303986990, url, pathName);
 }
 
 export function GetAudioUrl(url: string): $CancellablePromise<string> {
-    return $Call.ByID(3002826653, url);
+    return $Call.ByID(1269669626, url);
 }
 
 export function GetSearchSuggestions(query: string): $CancellablePromise<string[] | null> {
-    return $Call.ByID(175097671, query);
+    return $Call.ByID(1181834574, query);
 }
 
 export function GetTrayIconEnabled(): $CancellablePromise<boolean> {
-    return $Call.ByID(3579970376);
+    return $Call.ByID(3400647049);
 }
 
 export function SaveSongDialog(songName: string): $CancellablePromise<string> {
-    return $Call.ByID(1500664818, songName);
+    return $Call.ByID(3316312611, songName);
 }
 
-export function SearchVideos(query: string): $CancellablePromise<service$0.VideoResult[] | null> {
-    return $Call.ByID(3445286266, query);
+export function SearchVideos(query: string): $CancellablePromise<search$0.VideoResult[] | null> {
+    return $Call.ByID(3669689271, query);
 }
 
 export function SetTrayIconEnabled(enabled: boolean): $CancellablePromise<void> {
-    return $Call.ByID(2326685916, enabled);
+    return $Call.ByID(4170434117, enabled);
 }

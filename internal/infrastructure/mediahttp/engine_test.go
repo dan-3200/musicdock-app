@@ -1,4 +1,4 @@
-package music
+package mediahttp
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"music-app/internal/ytdlp"
+	"music-app/internal/infrastructure/ytdlp"
 
 	"github.com/stretchr/testify/require"
 )

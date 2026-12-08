@@ -9,9 +9,9 @@ import (
 	"runtime"
 	"time"
 
-	"music-app/internal/handlers"
-	"music-app/internal/music"
-	"music-app/internal/ytdlp"
+	music "music-app/internal/infrastructure/mediahttp"
+	"music-app/internal/infrastructure/wails"
+	"music-app/internal/infrastructure/ytdlp"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -43,7 +43,11 @@ func main() {
 			ReadHeaderTimeout: 5 * time.Second,
 			IdleTimeout:       30 * time.Second,
 		}
-		defer mediaServer.Close()
+		defer func() {
+			if err := mediaServer.Close(); err != nil {
+				log.Printf("closing local audio server: %v", err)
+			}
+		}()
 		go func() {
 			if err := mediaServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				log.Printf("local audio server: %v", err)
@@ -94,7 +98,7 @@ func main() {
 		},
 	})
 
-	handler := handlers.NewHandler(app, mainWindow, resources, musicEngine, mediaOrigin)
+	handler := wails.NewHandler(app, mainWindow, resources, musicEngine, mediaOrigin)
 	app.RegisterService(application.NewService(handler))
 
 	if err := app.Run(); err != nil {

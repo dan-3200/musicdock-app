@@ -55,7 +55,7 @@ func main() {
 	if err != nil {
 		fatalf("download yt-dlp: %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
 		fatalf("download yt-dlp: %s", response.Status)
 	}
@@ -95,7 +95,7 @@ func matchesHash(path, expected string) bool {
 	if err != nil {
 		return false
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	hasher := sha256.New()
 	if _, err := io.Copy(hasher, file); err != nil {
 		return false

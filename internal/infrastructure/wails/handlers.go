@@ -1,11 +1,15 @@
-package handlers
+package wails
 
 import (
 	"context"
 	"embed"
 
-	"music-app/internal/music"
-	"music-app/internal/service"
+	"music-app/internal/application/discovery/search"
+	"music-app/internal/application/discovery/suggestions"
+	"music-app/internal/application/download/audio"
+	"music-app/internal/application/playback/prepare"
+	music "music-app/internal/infrastructure/mediahttp"
+	suggestionclient "music-app/internal/infrastructure/suggestions"
 
 	"github.com/hugolgst/rich-go/client"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -46,11 +50,11 @@ func (handler *Handler) SaveSongDialog(songName string) (string, error) {
 }
 
 func (handler *Handler) DownloadSong(url string, pathName string) error {
-	return service.DownloadSong(handler.engine, url, pathName)
+	return audio.Execute(context.Background(), handler.engine, audio.Input{URL: url, Destination: pathName})
 }
 
 func (handler *Handler) GetAudioUrl(url string) (string, error) {
-	path, err := service.GetAudioUrl(handler.engine, url)
+	path, err := prepare.Execute(handler.engine, prepare.Input{URL: url})
 	if err != nil {
 		return "", err
 	}
@@ -58,11 +62,11 @@ func (handler *Handler) GetAudioUrl(url string) (string, error) {
 }
 
 func (handler *Handler) GetSearchSuggestions(query string) ([]string, error) {
-	return service.GetSearchSuggestions(query)
+	return suggestions.Execute(suggestionclient.Provider{}, suggestions.Input{Query: query})
 }
 
-func (handler *Handler) SearchVideos(query string) ([]service.VideoResult, error) {
-	return service.SearchVideos(handler.engine.Client(), query)
+func (handler *Handler) SearchVideos(query string) ([]search.VideoResult, error) {
+	return search.SearchVideos(handler.engine.Client(), query)
 }
 
 func (handler *Handler) GetTrayIconEnabled() bool {

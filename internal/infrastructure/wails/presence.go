@@ -1,22 +1,9 @@
-package service
+package wails
 
 import (
-	"context"
-	"music-app/internal/music"
-	"time"
-
 	"github.com/hugolgst/rich-go/client"
+	"time"
 )
-
-func GetAudioUrl(engine *music.Engine, url string) (string, error) {
-	return engine.Prepare(url)
-}
-
-func DownloadSong(engine *music.Engine, url string, pathName string) error {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	return engine.Download(ctx, url, pathName)
-}
 
 func SetDiscordPresence(details string, state string) error {
 	start := time.Now()

@@ -1,4 +1,4 @@
-package handlers
+package wails
 
 import (
 	"errors"

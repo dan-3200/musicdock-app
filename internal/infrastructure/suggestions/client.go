@@ -1,4 +1,4 @@
-package service
+package suggestions
 
 import (
 	"context"
@@ -9,14 +9,10 @@ import (
 	"net/url"
 	"strings"
 	"time"
-
-	"music-app/internal/ytdlp"
 )
 
 const (
-	searchRequestTimeout       = 20 * time.Second
 	maxSuggestionResponseBytes = 1 << 20
-	maxVideoResults            = 20
 	maxSearchSuggestions       = 8
 )
 
@@ -25,33 +21,6 @@ var searchHTTPClient = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	},
-}
-
-type VideoResult struct {
-	ID        string `json:"id"`
-	Title     string `json:"title"`
-	Thumbnail string `json:"thumbnail"`
-	Url       string `json:"url"`
-}
-
-func SearchVideos(client *ytdlp.Client, query string) ([]VideoResult, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), searchRequestTimeout)
-	defer cancel()
-
-	results, err := client.Search(ctx, query, maxVideoResults)
-	if err != nil {
-		return nil, err
-	}
-	videos := make([]VideoResult, 0, len(results))
-	for _, result := range results {
-		videos = append(videos, VideoResult{
-			ID:        result.ID,
-			Title:     result.Title,
-			Thumbnail: result.Thumbnail,
-			Url:       result.URL,
-		})
-	}
-	return videos, nil
 }
 
 func GetSearchSuggestions(query string) ([]string, error) {
@@ -85,7 +54,7 @@ func GetSearchSuggestions(query string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("loading search suggestions: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("search suggestions returned %s", resp.Status)
 	}
@@ -145,4 +114,10 @@ func parseSearchSuggestions(body []byte, query string) ([]string, error) {
 		}
 	}
 	return suggestions, nil
+}
+
+type Provider struct{}
+
+func (Provider) GetSearchSuggestions(query string) ([]string, error) {
+	return GetSearchSuggestions(query)
 }

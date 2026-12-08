@@ -1,40 +1,28 @@
-package music
+package mediahttp
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
-	"fmt"
+	"errors"
 	"io"
 	"net"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
-	"music-app/internal/ytdlp"
+	session "music-app/internal/application/playback/resolve"
+	"music-app/internal/infrastructure/ytdlp"
 )
+
+var errUnknownSession = errors.New("unknown media session")
 
 const (
 	mediaRoutePrefix = "/media/"
-	sessionLifetime  = 30 * time.Minute
-	maxSessions      = 100
-	resolveTimeout   = 20 * time.Second
 )
 
 type Engine struct {
 	client     *ytdlp.Client
 	httpClient *http.Client
-	mu         sync.Mutex
-	sessions   map[string]*mediaSession
-	now        func() time.Time
-}
-
-type mediaSession struct {
-	mu         sync.Mutex
-	videoURL   string
-	stream     ytdlp.Stream
-	lastAccess time.Time
+	sessions   *session.Manager
 }
 
 func NewEngine(client *ytdlp.Client) *Engine {
@@ -47,8 +35,7 @@ func NewEngine(client *ytdlp.Client) *Engine {
 			ResponseHeaderTimeout: 15 * time.Second,
 			IdleConnTimeout:       90 * time.Second,
 		}},
-		sessions: make(map[string]*mediaSession),
-		now:      time.Now,
+		sessions: session.New(client, ytdlp.ValidateVideoURL),
 	}
 }
 
@@ -57,22 +44,10 @@ func (engine *Engine) Client() *ytdlp.Client {
 }
 
 func (engine *Engine) Prepare(videoURL string) (string, error) {
-	if err := ytdlp.ValidateVideoURL(videoURL); err != nil {
+	token, err := engine.sessions.Prepare(videoURL)
+	if err != nil {
 		return "", err
 	}
-	tokenBytes := make([]byte, 18)
-	if _, err := rand.Read(tokenBytes); err != nil {
-		return "", fmt.Errorf("creating media token: %w", err)
-	}
-	token := base64.RawURLEncoding.EncodeToString(tokenBytes)
-
-	engine.mu.Lock()
-	defer engine.mu.Unlock()
-	engine.cleanupLocked()
-	if len(engine.sessions) >= maxSessions {
-		engine.removeOldestLocked()
-	}
-	engine.sessions[token] = &mediaSession{videoURL: videoURL, lastAccess: engine.now()}
 	return mediaRoutePrefix + token, nil
 }
 
@@ -101,26 +76,25 @@ func (engine *Engine) ServeHTTP(writer http.ResponseWriter, request *http.Reques
 		http.NotFound(writer, request)
 		return
 	}
-	session := engine.session(token)
-	if session == nil {
-		http.NotFound(writer, request)
-		return
-	}
 
-	response, stream, err := engine.openUpstream(request, session, false)
+	response, stream, err := engine.openUpstream(request, token, false)
 	if err != nil {
+		if errors.Is(err, errUnknownSession) {
+			http.NotFound(writer, request)
+			return
+		}
 		http.Error(writer, "audio unavailable", http.StatusBadGateway)
 		return
 	}
 	if response.StatusCode == http.StatusForbidden || response.StatusCode == http.StatusGone {
-		response.Body.Close()
-		response, stream, err = engine.openUpstream(request, session, true)
+		_ = response.Body.Close()
+		response, stream, err = engine.openUpstream(request, token, true)
 		if err != nil {
 			http.Error(writer, "audio unavailable", http.StatusBadGateway)
 			return
 		}
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode == http.StatusRequestedRangeNotSatisfiable {
 		copyResponseHeader(writer.Header(), response.Header, "Content-Range")
 		writer.Header().Set("Cache-Control", "no-store")
@@ -148,14 +122,17 @@ func (engine *Engine) ServeHTTP(writer http.ResponseWriter, request *http.Reques
 	_, _ = io.Copy(writer, response.Body)
 }
 
-func (engine *Engine) openUpstream(request *http.Request, session *mediaSession, force bool) (*http.Response, ytdlp.Stream, error) {
-	stream, err := engine.resolve(request.Context(), session, force)
+func (engine *Engine) openUpstream(request *http.Request, token string, force bool) (*http.Response, session.Stream, error) {
+	stream, found, err := engine.sessions.Resolve(request.Context(), session.Input{Token: token, Force: force})
+	if !found {
+		return nil, session.Stream{}, errUnknownSession
+	}
 	if err != nil {
-		return nil, ytdlp.Stream{}, err
+		return nil, session.Stream{}, err
 	}
 	upstream, err := http.NewRequestWithContext(request.Context(), request.Method, stream.URL, nil)
 	if err != nil {
-		return nil, ytdlp.Stream{}, err
+		return nil, session.Stream{}, err
 	}
 	for name, value := range stream.Headers {
 		if !blockedRequestHeader(name) {
@@ -170,54 +147,6 @@ func (engine *Engine) openUpstream(request *http.Request, session *mediaSession,
 	}
 	response, err := engine.httpClient.Do(upstream)
 	return response, stream, err
-}
-
-func (engine *Engine) resolve(ctx context.Context, session *mediaSession, force bool) (ytdlp.Stream, error) {
-	session.mu.Lock()
-	defer session.mu.Unlock()
-	if !force && session.stream.URL != "" && engine.now().Add(time.Minute).Before(session.stream.ExpiresAt) {
-		return session.stream, nil
-	}
-	resolveContext, cancel := context.WithTimeout(ctx, resolveTimeout)
-	defer cancel()
-	stream, err := engine.client.Resolve(resolveContext, session.videoURL)
-	if err != nil {
-		return ytdlp.Stream{}, err
-	}
-	session.stream = stream
-	return stream, nil
-}
-
-func (engine *Engine) session(token string) *mediaSession {
-	engine.mu.Lock()
-	defer engine.mu.Unlock()
-	engine.cleanupLocked()
-	session := engine.sessions[token]
-	if session != nil {
-		session.lastAccess = engine.now()
-	}
-	return session
-}
-
-func (engine *Engine) cleanupLocked() {
-	cutoff := engine.now().Add(-sessionLifetime)
-	for token, session := range engine.sessions {
-		if session.lastAccess.Before(cutoff) {
-			delete(engine.sessions, token)
-		}
-	}
-}
-
-func (engine *Engine) removeOldestLocked() {
-	var oldestToken string
-	var oldestTime time.Time
-	for token, session := range engine.sessions {
-		if oldestToken == "" || session.lastAccess.Before(oldestTime) {
-			oldestToken = token
-			oldestTime = session.lastAccess
-		}
-	}
-	delete(engine.sessions, oldestToken)
 }
 
 func blockedRequestHeader(name string) bool {
