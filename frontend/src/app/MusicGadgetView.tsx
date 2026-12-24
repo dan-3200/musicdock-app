@@ -81,7 +81,8 @@ export function MusicGadgetView({ discovery, playback, desktop, storage }: {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     storage.setItem("musicdock.theme", theme);
-  }, [theme, storage]);
+    if (isAndroid) desktop.SetSystemBarAppearance?.(theme);
+  }, [theme, storage, desktop, isAndroid]);
   useEffect(() => {
     if (isAndroid) return;
     desktop.GetTrayIconEnabled()

@@ -10,6 +10,13 @@ import {
 } from "../../bindings/music-app/internal/infrastructure/wails/handler";
 
 export class NativeCommands {
+	static SetSystemBarAppearance = (theme: 'light' | 'dark') => {
+		const androidBridge = (window as typeof window & {
+			wails?: { setSystemBarAppearance?: (light: boolean) => void };
+		}).wails;
+		androidBridge?.setSystemBarAppearance?.(theme === 'light');
+	};
+
 	static Minimizar = async () => {
 		await Window.Minimise();
 	};

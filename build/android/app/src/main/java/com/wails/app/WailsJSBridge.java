@@ -1,6 +1,12 @@
 package com.wails.app;
 
 import android.util.Log;
+import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.view.View;
+import android.view.Window;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import android.webkit.JavascriptInterface;
@@ -22,10 +28,39 @@ public class WailsJSBridge {
 
     private final WailsBridge bridge;
     private final WebView webView;
+    private final Activity activity;
 
-    public WailsJSBridge(WailsBridge bridge, WebView webView) {
+    public WailsJSBridge(WailsBridge bridge, WebView webView, Activity activity) {
         this.bridge = bridge;
         this.webView = webView;
+        this.activity = activity;
+    }
+
+    /** Keep Android's system bars consistent with the MusicDock theme. */
+    @JavascriptInterface
+    public void setSystemBarAppearance(boolean light) {
+        webView.post(() -> {
+            Window window = activity.getWindow();
+            int navigationColor = Color.parseColor(light ? "#ffffff" : "#171717");
+            int statusColor = Color.parseColor(light ? "#f5f2ef" : "#090909");
+            window.setBackgroundDrawable(new ColorDrawable(navigationColor));
+            window.setNavigationBarColor(navigationColor);
+            window.setStatusBarColor(statusColor);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.setNavigationBarContrastEnforced(false);
+            }
+            View decor = window.getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                flags = light ? flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        : flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                flags = light ? flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                        : flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            decor.setSystemUiVisibility(flags);
+        });
     }
 
     /**
