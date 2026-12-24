@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { Heart,ListPlus,Music2 } from "lucide-react";
 
 import type { VideoResult } from "./track";
+import emptyPlayerArtwork from "../assets/player-empty.png";
 
 export function formatTime(seconds: number): string {
   if (!seconds || isNaN(seconds)) return "0:00";
@@ -33,7 +34,7 @@ export function IconButton({ label, children, active = false, onClick, disabled 
 export function SongArtwork({ song, playing, size = "large" }: { song: VideoResult | null; playing: boolean; size?: "large" | "small" }) {
   return (
     <div className={`artwork artwork--${size} ${playing ? "artwork--playing" : ""}`}>
-      {song?.thumbnail ? <img src={song.thumbnail} alt={`Capa de ${song.title}`} /> : <Music2 aria-hidden="true" />}
+      {song?.thumbnail ? <img src={song.thumbnail} alt={`Capa de ${song.title}`} /> : !song && size === "large" ? <img src={emptyPlayerArtwork} alt="" /> : <Music2 aria-hidden="true" />}
       <span className="artwork__glow" aria-hidden="true" />
     </div>
   );
