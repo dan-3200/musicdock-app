@@ -73,16 +73,53 @@ jobs:
           path: ${{ matrix.archive }}
           if-no-files-found: error
 
+  build-android:
+    name: Build Android arm64 debug APK
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;26.3.11579264'
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: bun install --frozen-lockfile
+      - name: Build Android APK
+        run: |
+          ./build/android/build.ps1 -Architecture arm64
+          Copy-Item build/android/app/build/outputs/apk/debug/app-debug.apk MusicDock-android-arm64-debug.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MusicDock-android-arm64-debug
+          path: MusicDock-android-arm64-debug.apk
+          if-no-files-found: error
+
   publish:
     name: Publish GitHub Release
-    needs: build
+    needs: [build, build-android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v7
         with:
-          pattern: MusicDock-*-amd64
+          pattern: MusicDock-*
           path: release
           merge-multiple: true
       - name: Publish packages
@@ -97,5 +134,6 @@ jobs:
           gh release create "$RELEASE_TAG" \
             release/MusicDock-linux-amd64.tar.gz \
             release/MusicDock-windows-amd64.zip \
+            release/MusicDock-android-arm64-debug.apk \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$RELEASE_TITLE" --generate-notes
