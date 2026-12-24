@@ -3,6 +3,7 @@ package wails
 import (
 	"context"
 	"embed"
+	"runtime"
 
 	"music-app/internal/application/discovery/search"
 	"music-app/internal/application/discovery/suggestions"
@@ -25,8 +26,11 @@ type Handler struct {
 
 func NewHandler(app *application.App, window *application.WebviewWindow, resources embed.FS, engine *music.Engine, mediaOrigin string) *Handler {
 	handler := &Handler{app: app, window: window, engine: engine, mediaOrigin: mediaOrigin}
-	handler.tray = newTrayManager(app, window, resources, loadTrayPreference())
-	handler.tray.StartIfEnabled()
+	enabled := runtime.GOOS != "android" && loadTrayPreference()
+	handler.tray = newTrayManager(app, window, resources, enabled)
+	if enabled {
+		handler.tray.StartIfEnabled()
+	}
 	return handler
 }
 

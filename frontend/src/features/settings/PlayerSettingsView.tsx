@@ -7,12 +7,13 @@ import { viewMotion } from "../../shared/playerViewParts";
 
 type ThemeMode = "light" | "dark";
 
-export function PlayerSettingsView({ theme, setTheme, trayIconEnabled, toggleTrayIcon, settingsError }: {
+export function PlayerSettingsView({ theme, setTheme, trayIconEnabled, toggleTrayIcon, settingsError, showTraySettings = true }: {
   theme: ThemeMode;
   setTheme: Dispatch<SetStateAction<ThemeMode>>;
   trayIconEnabled: boolean;
   toggleTrayIcon: () => Promise<void>;
   settingsError: string | null;
+  showTraySettings?: boolean;
 }) {
   return (
     <motion.div key="settings" className="view-motion settings-view" {...viewMotion}>
@@ -29,7 +30,7 @@ export function PlayerSettingsView({ theme, setTheme, trayIconEnabled, toggleTra
         </div>
       </section>
 
-      <section className="settings-group" aria-labelledby="system-heading">
+      {showTraySettings && <section className="settings-group" aria-labelledby="system-heading">
         <div className="settings-row">
           <div className="settings-group__heading">
             <span className="settings-group__icon"><Settings aria-hidden="true" /></span>
@@ -38,7 +39,7 @@ export function PlayerSettingsView({ theme, setTheme, trayIconEnabled, toggleTra
           <button type="button" role="switch" aria-checked={trayIconEnabled} className={`setting-switch ${trayIconEnabled ? "is-on" : ""}`} onClick={toggleTrayIcon}><span /></button>
         </div>
         {settingsError && <p className="settings-error" role="alert">{settingsError}</p>}
-      </section>
+      </section>}
 
       <p className="settings-version">MUSICDOCK · CONFIGURAÇÕES SALVAS NESTE DISPOSITIVO</p>
     </motion.div>

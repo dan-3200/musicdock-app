@@ -1,7 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence } from "framer-motion";
-import { Library, ListMusic, Minus, Music2, Settings, Sparkles, X } from "lucide-react";
+import { System } from "@wailsio/runtime";
+import { Library, ListMusic, Minus, Music2, Search, Settings, Sparkles, X } from "lucide-react";
 
 import type { DiscoveryPort } from "../features/discovery/discoveryPort";
 import type { PlaybackPort } from "../features/playback/playbackPort";
@@ -32,6 +33,7 @@ export function MusicGadgetView({ discovery, playback, desktop, storage }: {
   desktop: DesktopPort;
   storage: StoragePort;
 }) {
+  const isAndroid = System.IsAndroid();
   const {
     queue, currentIndex, activeItem, hasNext, hasPrev, enqueue, enqueueAndPlay, dequeue,
     playAt, playNext, playPrev, volume, setVolume, currentTime, duration, isLoading,
@@ -60,7 +62,7 @@ export function MusicGadgetView({ discovery, playback, desktop, storage }: {
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [playlistTarget, setPlaylistTarget] = useState<VideoResult | null>(null);
   const [newPlaylistName, setNewPlaylistName] = useState("");
-  const [theme, setTheme] = useState<ThemeMode>(() => storage.getItem("musicdock.theme") === "dark" ? "dark" : "light");
+  const [theme, setTheme] = useState<ThemeMode>(() => storage.getItem("musicdock.theme") === "light" ? "light" : "dark");
   const [trayIconEnabled, setTrayIconEnabled] = useState(true);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -79,12 +81,14 @@ export function MusicGadgetView({ discovery, playback, desktop, storage }: {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     storage.setItem("musicdock.theme", theme);
-  }, [theme, storage]);
+    if (isAndroid) desktop.SetSystemBarAppearance?.(theme);
+  }, [theme, storage, desktop, isAndroid]);
   useEffect(() => {
+    if (isAndroid) return;
     desktop.GetTrayIconEnabled()
       .then(setTrayIconEnabled)
       .catch(() => setSettingsError("Não foi possível ler a configuração da bandeja."));
-  }, [desktop]);
+  }, [desktop, isAndroid]);
   useEffect(() => {
     if (selectedPlaylistId && !selectedPlaylist) setSelectedPlaylistId(null);
   }, [selectedPlaylist, selectedPlaylistId]);
@@ -151,19 +155,29 @@ export function MusicGadgetView({ discovery, playback, desktop, storage }: {
 
   return (
     <main className="dock-shell">
-      <section className="dock-window" aria-label="MusicDock">
+      <section className="dock-window" aria-label="MusicDock" data-platform={isAndroid ? "android" : "desktop"}>
         <header className="dock-titlebar wails-draggable">
           <button type="button" className="dock-wordmark" onClick={() => setView("now")}>
             <span className="dock-wordmark__mark"><span /></span>
             <span>musicdock</span>
           </button>
-          <div className="dock-window-actions">
+          {!isAndroid && <div className="dock-window-actions">
             <button type="button" aria-label="Minimizar" onClick={desktop.Minimizar}><Minus /></button>
             <button type="button" aria-label={trayIconEnabled ? "Ocultar" : "Fechar"} onClick={trayIconEnabled ? desktop.WindowHide : desktop.CloseWindow}><X /></button>
-          </div>
+          </div>}
         </header>
 
         <div className="dock-content">
+          {view === "now" && (
+            <button type="button" className="quick-search" onClick={() => {
+              setDiscoverSection("search");
+              setView("search");
+              window.setTimeout(() => inputRef.current?.focus(), 250);
+            }}>
+              <Search aria-hidden="true" />
+              <span>Buscar artista ou música</span>
+            </button>
+          )}
           <AnimatePresence mode="wait" initial={false}>
           {view === "now" && (
             <NowPlayingView
@@ -182,6 +196,7 @@ export function MusicGadgetView({ discovery, playback, desktop, storage }: {
               isLiked={isLiked} toggleLike={toggleLike}
               setPlaylistTarget={setPlaylistTarget} download={download}
               isDownloading={isDownloading}
+              canDownload={!isAndroid}
             />
           )}
 
@@ -223,7 +238,7 @@ export function MusicGadgetView({ discovery, playback, desktop, storage }: {
             />
           )}
           {view === "settings" && (
-            <PlayerSettingsView key="settings" theme={theme} setTheme={setTheme} trayIconEnabled={trayIconEnabled} toggleTrayIcon={toggleTrayIcon} settingsError={settingsError} />
+            <PlayerSettingsView key="settings" theme={theme} setTheme={setTheme} trayIconEnabled={trayIconEnabled} toggleTrayIcon={toggleTrayIcon} settingsError={settingsError} showTraySettings={!isAndroid} />
           )}
           </AnimatePresence>
         </div>
