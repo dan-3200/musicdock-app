@@ -39,7 +39,7 @@ On Windows, extract the ZIP and open `MusicDock.exe`. The app uses Microsoft Edg
 
 ## Development
 
-Use Go 1.26 or newer, Node.js 24, Bun 1.4.2, and Wails CLI 3.1.0. For a native build on Ubuntu 24.04, install the same development libraries used by the release workflow.
+Use Go 1.26 or newer, Node.js 24, Bun 1.4.2, and Wails CLI 3.2.0. For a native build on Ubuntu 24.04, install the same development libraries used by the release workflow.
 
 ```bash
 sudo apt-get install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libx11-dev
@@ -50,7 +50,7 @@ Clone the repository and start the development session.
 ```bash
 git clone https://github.com/DAN-3200/musicdock-app.git
 cd musicdock-app
-go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
 wails3 task dev
 ```
 
@@ -60,6 +60,16 @@ Build and run a production executable on your current platform.
 wails3 build
 wails3 task run
 ```
+
+### Android development
+
+On Windows, install a JDK, the Android SDK with platform 36 and build-tools, and Android NDK 26.3.11579264. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`) and, if needed, `JAVA_HOME`. Build a debug APK from the project root:
+
+```powershell
+./build/android/build.ps1
+```
+
+The debug APK is written to `build/android/app/build/outputs/apk/debug/app-debug.apk`. Pass `-Architecture amd64` for an x86-64 emulator. Android support requires device testing; downloading to a user-selected file is currently unavailable on Android because its native save dialog is not supported by Wails.
 
 The [release workflow](./.github/workflows/release.yml) builds the Linux and Windows archives when changes reach `master`. The production binary embeds the frontend assets.
 

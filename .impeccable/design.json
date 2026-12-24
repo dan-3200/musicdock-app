@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T00:00:00Z",
+  "title": "Design System: MusicDock",
+  "extensions": {
+    "breakpoints": [
+      {
+        "name": "portrait-player",
+        "value": "max-width: 600px and min-height: 650px",
+        "purpose": "Stack artwork and player in portrait layouts."
+      }
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "13360a0ffb5b613ea57210f429730a7710093ecc15562728422cf2173e51b164"
+  }
+}

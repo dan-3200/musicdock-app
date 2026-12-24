@@ -8,7 +8,7 @@ import type { VideoResult } from "../../shared/track";
 import { formatTime, viewMotion, IconButton, SongArtwork } from "../../shared/playerViewParts";
 import type { LoopMode } from "./usePlayer";
 
-export function NowPlayingView({ activeItem, isPlaying, error, currentTime, duration, handleSeek, shuffle, toggleShuffle, playPrev, hasPrev, isPaused, play, pause, isLoading, playNext, hasNext, loop, cycleLoop, autoplay, toggleAutoplay, toggleMute, volume, setVolume, isLiked, toggleLike, setPlaylistTarget, download, isDownloading }: {
+export function NowPlayingView({ activeItem, isPlaying, error, currentTime, duration, handleSeek, shuffle, toggleShuffle, playPrev, hasPrev, isPaused, play, pause, isLoading, playNext, hasNext, loop, cycleLoop, autoplay, toggleAutoplay, toggleMute, volume, setVolume, isLiked, toggleLike, setPlaylistTarget, download, isDownloading, canDownload = true }: {
   activeItem: VideoResult | null;
   isPlaying: boolean;
   error: string | null;
@@ -37,21 +37,23 @@ export function NowPlayingView({ activeItem, isPlaying, error, currentTime, dura
   setPlaylistTarget: Dispatch<SetStateAction<VideoResult | null>>;
   download: () => Promise<void>;
   isDownloading: boolean;
+  canDownload?: boolean;
 }) {
   return (
     <motion.div key="now" className="view-motion now-playing" {...viewMotion}>
-      <div className="now-playing__hero">
+      <div className="now-playing__art">
         <SongArtwork song={activeItem} playing={isPlaying} />
+      </div>
+      <div className="now-playing__panel">
         <div className="now-playing__meta">
-          <p className="eyebrow">{activeItem ? "TOCANDO AGORA" : "BEM-VINDO"}</p>
           <h1>{activeItem?.title ?? "Sua próxima música começa aqui"}</h1>
           <p className="now-playing__hint">{activeItem ? "YouTube · streaming" : "Busque uma faixa e adicione à fila."}</p>
         </div>
-      </div>
 
       {error && <p className="player-error" role="alert">{error}</p>}
 
       <div className="progress-block">
+        <div className="time-row"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
         <input
           aria-label="Progresso da música"
           aria-valuetext={`${formatTime(currentTime)} de ${formatTime(duration)}`}
@@ -65,7 +67,6 @@ export function NowPlayingView({ activeItem, isPlaying, error, currentTime, dura
           onChange={handleSeek}
           style={{ "--progress": `${duration ? (currentTime / duration) * 100 : 0}%` } as CSSProperties & { "--progress": string }}
         />
-        <div className="time-row"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
       </div>
 
       <PlaybackControls
@@ -83,8 +84,9 @@ export function NowPlayingView({ activeItem, isPlaying, error, currentTime, dura
         volume={volume} setVolume={setVolume}
         isLiked={isLiked} toggleLike={toggleLike}
         setPlaylistTarget={setPlaylistTarget} download={download}
-        isDownloading={isDownloading}
+        isDownloading={isDownloading} canDownload={canDownload}
       />
+      </div>
     </motion.div>
   );
 }
@@ -117,7 +119,7 @@ function PlaybackControls({ activeItem, shuffle, toggleShuffle, playPrev, hasPre
   );
 }
 
-function TrackActions({ activeItem, autoplay, toggleAutoplay, toggleMute, volume, setVolume, isLiked, toggleLike, setPlaylistTarget, download, isDownloading }: {
+function TrackActions({ activeItem, autoplay, toggleAutoplay, toggleMute, volume, setVolume, isLiked, toggleLike, setPlaylistTarget, download, isDownloading, canDownload }: {
   activeItem: VideoResult | null;
   autoplay: boolean;
   toggleAutoplay: () => void;
@@ -129,6 +131,7 @@ function TrackActions({ activeItem, autoplay, toggleAutoplay, toggleMute, volume
   setPlaylistTarget: Dispatch<SetStateAction<VideoResult | null>>;
   download: () => Promise<void>;
   isDownloading: boolean;
+  canDownload: boolean;
 }) {
   return (
     <div className="now-playing__footer">
@@ -141,7 +144,7 @@ function TrackActions({ activeItem, autoplay, toggleAutoplay, toggleMute, volume
           <Heart fill={activeItem && isLiked(activeItem) ? "currentColor" : "none"} />
         </IconButton>
         <IconButton label="Adicionar à playlist" onClick={() => activeItem && setPlaylistTarget(activeItem)} disabled={!activeItem}><ListPlus /></IconButton>
-        <IconButton label="Baixar faixa" onClick={download} disabled={!activeItem || isDownloading}>{isDownloading ? <Loader2 className="animate-spin" /> : <Download />}</IconButton>
+        <IconButton label={canDownload ? "Baixar faixa" : "Download indisponível no Android"} onClick={download} disabled={!canDownload || !activeItem || isDownloading}>{isDownloading ? <Loader2 className="animate-spin" /> : <Download />}</IconButton>
       </div>
   );
 }
